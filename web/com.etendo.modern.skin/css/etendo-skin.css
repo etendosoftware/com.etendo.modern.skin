@@ -2286,7 +2286,13 @@
  * The transactional filter notice is the one message bar that is always there rather than a reply
  * to something the user did, and it was two bold lines across the full width of the view. It stays
  * as one quiet line: the band tells you it is a notice, the filter button carries a dot, and the
- * sentence explains it once.
+ * sentence explains it once (etendo-skin-grid.js keeps Core from raising it at all).
+ *
+ * Every message wraps, as in stock. The text canvas has overflow visible and SmartClient sizes it
+ * from its scrollWidth, which counts clipped text too, so a one-line rule - on the canvas or on the
+ * handle inside it - widened it past the view instead of cutting it, and the scrollbars that
+ * followed came and went as the pointer moved (ETP-6493). Wrapped, the canvas grows in height, which
+ * the layout makes room for, and an error keeps the end of its sentence.
  */
 .etskin-on [class^="OBMessageBar"] {
   padding-block: 0;
@@ -2299,9 +2305,6 @@
 .etskin-on [class^="OBMessageBarRightMsgText"] {
   font-weight: 400;
   line-height: 26px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .etskin-on [class^="OBMessageBar"] img[src*="mainIcon"] {
