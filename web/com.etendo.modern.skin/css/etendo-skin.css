@@ -450,6 +450,21 @@
   border-bottom: 1px solid var(--sk-border);
 }
 
+/*
+ * The split view's divider between the list and the form (Show table and form) is a Snapbar core
+ * styles as OBToolbar, so it took the toolbar's rule, corners and pill. SmartClient sizes it without
+ * the border: the divider ended 1px below the view, the view grew a scrollbar, the narrower layout
+ * fitted again on the next redraw, and the scrollbars came and went as the pointer moved (ETP-6493).
+ */
+.etskin-on .splitbar.OBToolbar {
+  border-bottom-width: 0;
+  border-radius: 0;
+}
+
+.etskin-on .splitbar.OBToolbar::before {
+  content: none;
+}
+
 .etskin-on [class^="OBToolbarIconButton"] {
   border-radius: 999px;
   border: 0 none !important;
