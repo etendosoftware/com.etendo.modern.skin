@@ -88,42 +88,56 @@ the entire bundle in that case.
 
 ### `ETMSK_Theme`
 
-A JSON object. Every key is optional.
+A JSON object. Every key is optional. With no value the skin draws the new UI's look, which is the
+only look it ships (ETP-6485): there are no other presets. A customer who wants its own colours sets
+the keys below, and nothing else changes.
 
 ```json
-{ "preset": "indigo" }
+{ "ink": "#0f766e", "topbar": "#ccfbf1", "gridHeader": "#d1fae5", "link": "#0f766e" }
 ```
 
-```json
-{ "preset": "slate", "primary": "#0f766e", "radius": "4px", "density": "compact" }
-```
+**Brand keys** - the ones a customer palette usually changes:
+
+| Key | Default | What it paints |
+| --- | --- | --- |
+| `ink` | `#2a1757` | The new UI's violet: the New and Save pill, the selected window tab, the focused field's rule and text, the active status badge, drag lines, buttons of processes and popups. Its hover (`inkHover`), its soft tint behind selected rows and focused fields (`inkSoft`) and the text on it (`onInk`) are derived from it unless given. |
+| `inkMuted` | `#3f4a7e` | The slate of toolbar glyphs, chips and secondary text. `inkSubtle` and `inkLine`, its lighter steps, are derived unless given. |
+| `topbar` | `#cbcffe` | The header band. The window strip under it and the search field are mixed from it. |
+| `gridHeader` | `#cbcff1` | The table head. Its rules (`gridHeaderLine`) are derived unless given. |
+| `link` | `#004aca` | Foreign key links in the grid and in classic pages. |
+| `canvasTint` | `#f5f6fa` | The ground under the windows and the widget cards. |
+| `paper`, `tabActive` | `#fcfcfd`, `#fafafb` | The near-white of chips, buttons and the selected tab. |
+| `primary`, `accent`, `marker`, `danger` | `#2563eb`, `#1e293b`, `#f5c518`, `#dc2626` | Widget links and focus rings, required markers, the split view's focus bar, errors. |
+
+**Neutral keys** - there for completeness; a palette rarely needs them: `surface`, `canvas`, `text`,
+`shade` (the near-black every translucent grey is mixed from), `line`, `lineSoft`, `lineGray`,
+`lineStrong`, `fillSoft`, `fillMuted`, `heading`, `tabTitle`, `inkGray`, `placeholder`, the side
+navigation's `navSurface`, `navBorder`, `navHighlight`, `navSearch`, `navChip`, and the document
+status badges' `statusInk`, `statusNeutral`, `statusDone`, `statusWarn`, `statusBad`. Their defaults
+are in the `:root` block of `etendo-skin.css`; `PALETTE_KEYS` in `etendo-skin.js` maps each key to its
+custom property.
+
+**Other keys:**
 
 | Key | Values | Notes |
 | --- | --- | --- |
-| `preset` | `etendoNext`, `indigo`, `etendo`, `slate`, `emerald` | The base token set. Defaults to `etendoNext`. |
-| `primary` | any hex colour | Selection, links, focus rings, the active child tab. |
-| `accent` | any hex colour | Toolbar action buttons, required-field markers. |
-| `marker` | any hex colour | The bar down the edge of the focused view. |
-| `danger` | any hex colour | Errors. |
-| `surface`, `canvas`, `canvasTint`, `text` | any hex colour | The four neutrals. `canvas` is the top of the desk gradient, `canvasTint` the bottom. |
 | `radius` | any CSS length | Corner radius for fields, buttons and cells. |
 | `density` | `compact`, `comfortable`, `spacious` | Row height, field height and tab bar height. |
 | `font` | any CSS font stack | Defaults to Inter, which the module ships, with a system fallback. |
+| `preset` | `etendoNext` | Accepted for compatibility; any other name reads as `etendoNext`. |
 
-Keys not given fall back to the preset, and an unknown preset falls back to `etendoNext`. A malformed
-value leaves the whole theme at its defaults rather than half-applying.
+Colours are hex values. A malformed value leaves the whole theme at its defaults rather than
+half-applying. The palette also reaches the classic pages (popups and reports in an iframe):
+`etendo-skin-form.js` copies the custom properties into the frame when it dresses it.
 
-Contrast is derived, never configured: `--sk-on-primary`, `--sk-on-accent` and `--sk-on-danger` are
-computed from the relative luminance of the colour they sit on, so a light `primary` flips its
-label to black without the administrator having to know that.
+Contrast is derived, never configured: `--sk-on-primary`, `--sk-on-accent`, `--sk-on-danger` and
+`--sk-on-ink` are computed from the relative luminance of the colour they sit on, so a light colour
+flips its label to black without the administrator having to know that. The derived shades are a
+starting point: a customer palette is checked on screen when it is set up, and any shade can be
+given explicitly.
 
-`etendoNext` is the default and the reference look: it restates the palette of Etendo's React skin
-(`demo.etendo.cloud`) in Classic's vocabulary — a periwinkle desk fading to near white, the windows
-as white sheets laid on it, a near-black action pill, blue for selection, and the familiar yellow
-kept for the focus marker.
-
-The `etendo` preset restates the stock Classic colours as tokens instead. It is the low-risk
-rollout step — modern geometry, typography and icons, familiar colours.
+Every colour a rule paints is one of these tokens. `verify/check-source.mjs` (G5) fails on a
+palette colour written into a rule, so a new rule cannot escape a customer palette.
 
 ### `ETMSK_Navigation`
 
@@ -306,7 +320,7 @@ level adds 16px, with a line of its own. The colours are the new UI's: a `#f7f7f
 `#e1e7ef` edge, a `#e3e4e9` filled search field, and the open entry as a `#d9d8dd` band with 8px
 corners from its guide line to 8px short of the edge, where GO used its brand yellow; a section
 holding it is filled while closed and keeps a 3px start border while open. They are the
-`--sk-nav-*` tokens, kept apart from the palette presets and from `--sk-marker`. The recent views
+`--sk-nav-*` tokens (the `nav*` keys of `ETMSK_Theme`), kept apart from `--sk-marker`. The recent views
 are the new UI's wrap of grey pills, under two discreet group titles that reuse
 core labels (`OBKMO_RecentViews` and `UINAVBA_APPLICATION_MENU`). Below them, under `OBKMO_RecentDocuments`,
 the records last opened in a form, the list the workspace used to show: a chip opens its record

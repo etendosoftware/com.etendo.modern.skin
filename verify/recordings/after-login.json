@@ -1,16 +1,16 @@
 {
   "screen": "login",
   "href": "http://localhost:8080/etendo/security/Login",
-  "recordedAt": "2026-11-26T18:30:46.550Z",
+  "recordedAt": "2026-11-30T12:44:41.506Z",
   "sources": {
-    "css/etendo-skin.css": "46857d7095870801b78d15478033daa3a372201c8bebceb0a1bc6248d08dee53",
-    "css/etendo-skin-classic.css": "fdbca35cf28d43a237f65777d7bdc5b08c7a91af83903ad3663123d192d2c630",
+    "css/etendo-skin.css": "5e1fdfad6f49d1fc529e6ea5a3eec02050886365bc54f8a0f50191b29055119e",
+    "css/etendo-skin-classic.css": "4724044f2aa54b82764d9dae3c46874db4084d8d4b76f8df1944a02b3bee3752",
     "css/etendo-skin-login.css": "d8b56669baa69080e1f582397cabce671ea2f219e73c2ed08fa381cff81e1e2b",
-    "js/etendo-skin.js": "39f492f8305718557d6dc1d382f962bdf3a940c89ff4b7489c0b2266a486ce94",
+    "js/etendo-skin.js": "e24b4d6af0c9987fdde9ede0f2f5e9c96d8c2d269edfd7eda363e8470c6a3ea6",
     "js/etendo-skin-nav.js": "86d2580129ef19765be34d4c378d28e6618ae5a022e31129991b5d1a34d25516",
     "js/etendo-skin-topbar.js": "9d9ab3a6bc454776c32ce87ada2f9e93be25ad37bcdd0802ce4101909af2b111",
     "js/etendo-skin-toolbar.js": "10f4ddda7ed517d5d2bd36ed874ae9418d5474bd9173910271cbd72b772b7ba1",
-    "js/etendo-skin-form.js": "f90a1f65d658c69d2ac5c2fd691491ae6a4b338e77fd4299276b5877cd35d799",
+    "js/etendo-skin-form.js": "6ba85de655865be263404f0e66865980fc6d925f745fcee8db3e28118c12742a",
     "js/etendo-skin-grid.js": "61a7346a19dc3377d66f406ea2c98c864929417730551383ffab496401d290ad"
   },
   "viewport": {

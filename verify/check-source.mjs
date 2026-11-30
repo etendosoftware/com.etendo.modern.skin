@@ -9,6 +9,8 @@
  *                      exceptions (@font-face, :root tokens, the boot screen under #OBLoadingDiv)
  *   G4 core-contract   every Core / SmartClient function the scripts wrap or replace is named in
  *                      docs/core-contract.md, so a new hook cannot land undocumented
+ *   G5 css-palette     no rule paints a palette colour of its own: colours are --sk-* tokens declared
+ *                      in :root, so a customer palette set through ETMSK_Theme reaches every rule
  *
  * ES5 syntax is checked separately with es-check (see .github/workflows/source-gate.yml).
  *
@@ -124,6 +126,25 @@ const ALLOWED = [/\.etskin-on(?![\w-])/, /^:root$/, /#OBLoadingDiv\b/];
     }
   }
   report('G3', 'css-scope', problems, `${count} selector(s) under .etskin-on or a documented exception`);
+}
+
+/* ------------------------------------------------------------------ palette */
+
+// Pure white and black are not palette colours (overlays, the stock header ink); everything else a
+// rule paints must be a var(--sk-*) declared in :root. The login sheet is left out on purpose: the
+// login page has no session to read ETMSK_Theme from, so its palette is fixed (see the README).
+const NEUTRAL = /^(#fff|#ffffff|#000|#000000|rgba?\(\s*(0[ ,]+0[ ,]+0|255[ ,]+255[ ,]+255)\b[^)]*\))$/i;
+{
+  const problems = [];
+  let checked = 0;
+  for (const file of sheets.filter((f) => !f.endsWith('-login.css'))) {
+    checked++;
+    const css = stripComments(read(file)).replace(/:root\s*\{[^}]*\}/g, (b) => b.replace(/[^\n]/g, ' '));
+    for (const m of css.matchAll(/#[0-9a-f]{3}(?:[0-9a-f]{3})?\b|rgba?\([^)]*\)/gi)) {
+      if (!NEUTRAL.test(m[0])) problems.push(`${rel(file)}:${lineOf(css, m.index)}: ${m[0]}`);
+    }
+  }
+  report('G5', 'css-palette', problems, `${checked} stylesheet(s), every palette colour is a token`);
 }
 
 /* ------------------------------------------------------------------ core contract */
