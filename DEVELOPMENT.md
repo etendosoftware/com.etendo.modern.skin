@@ -25,7 +25,7 @@ cd ..
 ```
 
 Log in and the skin is on: with no preference set it reads as `ETMSK_Enabled = Y`, the
-`etendoNext` preset and the side navigation.
+new UI look and the side navigation.
 
 To work on the module's dictionary rows (messages, preferences, see ETP-5920), mark it
 **In Development** in *General Setup > Application > Module Management* before running
@@ -61,8 +61,8 @@ stylesheet follows*):
 
 The module defines its three preferences, `ETMSK_Enabled`, `ETMSK_Theme` and `ETMSK_Navigation`
 (ETP-5920): their *Property Configuration* entries and system-level seeds are in
-`src-db/database/sourcedata`. To try a preset or the top bar, add a preference in *General Setup >
-Application > Preference*, for example `ETMSK_Theme = {"preset":"etendo"}` or
+`src-db/database/sourcedata`. To try a customer palette or the top bar, add a preference in *General Setup >
+Application > Preference*, for example `ETMSK_Theme = {"ink":"#0f766e"}` or
 `ETMSK_Navigation = topbar` for your user, and log in again. Why they are not called `ETSKIN_*`,
 and how values from `com.etendoerp.skin.modern` are carried over, is in the README, *Shared
 configuration*.
@@ -123,4 +123,4 @@ The repository follows the Etendo Git Police rules, checked on every pull reques
   ```
 - The browser checks (the design findings F1-F13 measured on a running instance, and the side
   navigation) are in [verify/README.md](verify/README.md).
-- Fill in the PR template: before/after screenshots, the preset and the navigation mode used.
+- Fill in the PR template: before/after screenshots, the `ETMSK_Theme` value and the navigation mode used.

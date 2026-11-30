@@ -29,13 +29,10 @@
 
   // ---------------------------------------------------------------- presets
 
-  // Every preset is a complete token set. A preference only needs to carry the keys it wants to
-  // override; anything missing falls back to the preset, and an unknown preset name falls back to
-  // 'etendoNext'.
+  // One look, the new UI line (ETP-6485): etendoNext is the only preset, kept by name so a saved
+  // {"preset": "etendoNext"} still reads, and any other name falls back to it. A customer palette is
+  // not a preset of its own but the keys of the ETMSK_Theme preference over this one (PALETTE_KEYS).
   var PRESETS = {
-    // Etendo's own next generation look, restated for Classic: a periwinkle desk with the windows
-    // as white sheets laid on it, a near black primary action and the familiar yellow kept for the
-    // focus marker. This is the default.
     etendoNext: {
       primary: '#2563eb',
       accent: '#1e293b',
@@ -47,61 +44,52 @@
       text: '#101828',
       radius: '8px',
       density: 'comfortable'
-    },
-
-    indigo: {
-      primary: '#4f46e5',
-      accent: '#f59e0b',
-      marker: '#f59e0b',
-      danger: '#dc2626',
-      surface: '#ffffff',
-      canvas: '#eef0f6',
-      canvasTint: '#f7f8fa',
-      text: '#1a1d29',
-      radius: '8px',
-      density: 'comfortable'
-    },
-
-    // The stock Etendo look, restated as tokens. Useful as a low-risk rollout step: modern
-    // geometry and typography, familiar colors.
-    etendo: {
-      primary: '#202452',
-      accent: '#fad614',
-      marker: '#fad614',
-      danger: '#dc2626',
-      surface: '#ffffff',
-      canvas: '#e7e9f6',
-      canvasTint: '#f4f5f9',
-      text: '#1a1d29',
-      radius: '7px',
-      density: 'comfortable'
-    },
-
-    slate: {
-      primary: '#334155',
-      accent: '#0ea5e9',
-      marker: '#0ea5e9',
-      danger: '#dc2626',
-      surface: '#ffffff',
-      canvas: '#e8edf3',
-      canvasTint: '#f8fafc',
-      text: '#0f172a',
-      radius: '6px',
-      density: 'compact'
-    },
-
-    emerald: {
-      primary: '#047857',
-      accent: '#f59e0b',
-      marker: '#f59e0b',
-      danger: '#dc2626',
-      surface: '#ffffff',
-      canvas: '#d9ece4',
-      canvasTint: '#f6f9f7',
-      text: '#14211c',
-      radius: '10px',
-      density: 'comfortable'
     }
+  };
+
+  /*
+   * The rest of the palette: ETMSK_Theme key -> custom property (without --sk-). Their defaults are
+   * the new UI's, in the :root block of etendo-skin.css, so they are only written when a preference
+   * sets them. The brand keys come first; ink and inkMuted also carry the shades derived from them
+   * (deriveShades) unless those are given too.
+   */
+  var PALETTE_KEYS = {
+    ink: 'go-ink',
+    inkHover: 'go-ink-hover',
+    inkSoft: 'ink-soft',
+    onInk: 'on-ink',
+    inkText: 'ink-text',
+    inkMuted: 'chip-ink',
+    inkSubtle: 'ink-subtle',
+    inkLine: 'ink-line',
+    topbar: 'topbar-surface',
+    tabActive: 'tab-active',
+    tabActiveLine: 'tab-active-line',
+    paper: 'chip-surface',
+    gridHeader: 'grid-header',
+    gridHeaderLine: 'grid-header-line',
+    link: 'link',
+    navSurface: 'nav-surface',
+    navBorder: 'nav-border',
+    navHighlight: 'nav-highlight',
+    navSearch: 'nav-search',
+    navChip: 'nav-chip',
+    shade: 'shade',
+    line: 'line',
+    lineSoft: 'line-soft',
+    lineGray: 'line-gray',
+    lineStrong: 'line-strong',
+    fillSoft: 'fill-soft',
+    fillMuted: 'fill-muted',
+    heading: 'heading',
+    tabTitle: 'tab-title',
+    inkGray: 'ink-gray',
+    placeholder: 'placeholder',
+    statusInk: 'status-ink',
+    statusNeutral: 'status-neutral',
+    statusDone: 'status-done',
+    statusWarn: 'status-warn',
+    statusBad: 'status-bad'
   };
 
   var DENSITIES = {
@@ -228,8 +216,8 @@
    *
    * This picks the better of the two inks; it does not promise WCAG AA. Between luminance 0.183333
    * and 0.206113 neither one reaches 4.5:1 against the fill - at the crossover both sit at 4.295:1
-   * - so a fill landing in that band fails AA whatever this returns. No colour in any shipped
-   * preset is in it, and check-palette.mjs is what keeps it that way.
+   * - so a fill landing in that band fails AA whatever this returns. No colour of the shipped
+   * palette is in it; a customer palette is checked when it is set up.
    */
   function readableOn(color) {
     var rgb = parseHex(color);
@@ -242,12 +230,64 @@
       : ON_LIGHT;
   }
 
+  // `weight` of `b` over `a`, in sRGB like the stylesheet's color-mix. Null when either is not a hex.
+  function mix(a, b, weight) {
+    var x = parseHex(a);
+    var y = parseHex(b);
+    var out = '#';
+    var i, c;
+    if (!x || !y) {
+      return null;
+    }
+    for (i = 0; i < 3; i++) {
+      c = Math.round(x[i] * (1 - weight) + y[i] * weight).toString(16);
+      out += c.length === 1 ? '0' + c : c;
+    }
+    return out;
+  }
+
+  // The ink is also a text colour (a focused field, the tray's selected glyph): a light brand ink
+  // is darkened in 10% steps of its own hue until it reads at 4.5:1 on white.
+  function readableInk(ink) {
+    var step, candidate, rgb;
+    for (step = 0; step <= 10; step++) {
+      candidate = step ? mix(ink, '#000000', step / 10) : ink;
+      rgb = parseHex(candidate);
+      if (!rgb || contrastRatio(relativeLuminance(rgb), 1) >= 4.5) {
+        return candidate;
+      }
+    }
+    return candidate;
+  }
+
+  /*
+   * A customer who changes one brand colour should not have to work out its shades. The weights
+   * reproduce the new UI's own pairs: #1b0f3a is #2a1757 with 35% black, #ece8f6 is about 9% of it
+   * on white, and the slate ramp lightens #3f4a7e by 30% and 50%. A shade given explicitly wins.
+   */
+  function deriveShades(tokens) {
+    if (tokens.ink) {
+      tokens.inkHover = tokens.inkHover || mix(tokens.ink, '#000000', 0.35);
+      tokens.inkSoft = tokens.inkSoft || mix(tokens.ink, '#ffffff', 0.91);
+      tokens.onInk = tokens.onInk || readableOn(tokens.ink);
+      tokens.inkText = tokens.inkText || readableInk(tokens.ink);
+    }
+    if (tokens.inkMuted) {
+      tokens.inkSubtle = tokens.inkSubtle || mix(tokens.inkMuted, '#ffffff', 0.3);
+      tokens.inkLine = tokens.inkLine || mix(tokens.inkMuted, '#ffffff', 0.5);
+    }
+    if (tokens.gridHeader) {
+      tokens.gridHeaderLine = tokens.gridHeaderLine || mix(tokens.gridHeader, '#00030d', 0.1);
+    }
+  }
+
   // ------------------------------------------------------------------ apply
 
   function applyTokens(tokens) {
     var root = document.documentElement;
     var style = root.style;
     var density = DENSITIES[tokens.density];
+    var key;
 
     function set(name, value) {
       if (value !== null && value !== undefined && value !== '') {
@@ -265,6 +305,19 @@
     set('text', tokens.text);
     set('radius', tokens.radius);
     set('font', tokens.font);
+
+    deriveShades(tokens);
+    for (key in PALETTE_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(PALETTE_KEYS, key)) {
+        set(PALETTE_KEYS[key], tokens[key]);
+      }
+    }
+
+    // Glyphs on the ink-filled pill and tray discs are the near-white paper by default; on a
+    // customer ink they take whichever ink reads on it.
+    if (tokens.ink) {
+      set('btn-ink-hover', tokens.onInk);
+    }
 
     set('on-primary', readableOn(tokens.primary));
     set('on-accent', readableOn(tokens.accent));
