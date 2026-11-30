@@ -246,9 +246,9 @@
     return out;
   }
 
-  // The ink is also a text colour (a focused field, the tray's selected glyph): a light brand ink
-  // is darkened in 10% steps of its own hue until it reads at 4.5:1 on white.
-  function readableInk(ink) {
+  // A brand colour is also a text colour (the ink on a focused field, the primary in the avatar):
+  // a light one is darkened in 10% steps of its own hue until it reads at 4.5:1 on white.
+  function readableText(ink) {
     var step, candidate, rgb;
     for (step = 0; step <= 10; step++) {
       candidate = step ? mix(ink, '#000000', step / 10) : ink;
@@ -270,7 +270,7 @@
       tokens.inkHover = tokens.inkHover || mix(tokens.ink, '#000000', 0.35);
       tokens.inkSoft = tokens.inkSoft || mix(tokens.ink, '#ffffff', 0.91);
       tokens.onInk = tokens.onInk || readableOn(tokens.ink);
-      tokens.inkText = tokens.inkText || readableInk(tokens.ink);
+      tokens.inkText = tokens.inkText || readableText(tokens.ink);
     }
     if (tokens.inkMuted) {
       tokens.inkSubtle = tokens.inkSubtle || mix(tokens.inkMuted, '#ffffff', 0.3);
@@ -320,6 +320,7 @@
     }
 
     set('on-primary', readableOn(tokens.primary));
+    set('primary-text', readableText(tokens.primary));
     set('on-accent', readableOn(tokens.accent));
     set('on-danger', readableOn(tokens.danger));
 

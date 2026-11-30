@@ -87,6 +87,8 @@
 :root {
   --sk-primary: #2563eb;
   --sk-on-primary: #ffffff;
+  /* The primary as text on a light surface. etendo-skin.js darkens it when a light primary is set. */
+  --sk-primary-text: var(--sk-primary);
   --sk-accent: #1e293b;
   --sk-on-accent: #ffffff;
   --sk-marker: #f5c518;
@@ -1570,7 +1572,7 @@
   font-size: 13px !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em;
-  color: var(--sk-primary) !important;
+  color: var(--sk-primary-text) !important;
 }
 
 /* Round, and it stays the same tint family under the pointer: a quiet control like the rest. */
