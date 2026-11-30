@@ -101,9 +101,8 @@
   /*
    * The side navigation, with the new UI's values (workspace-ui --ui-sidebar-bg, --ui-selected-bg,
    * --ui-search-bg): a pale grey panel, a hairline edge, a neutral grey for the open entry where
-   * Etendo GO used its brand yellow, and a filled search field. Kept apart from the palette on
-   * purpose - the presets recolour the windows, not the way into them - and from --sk-marker, which
-   * is the split view's focus mark.
+   * Etendo GO used its brand yellow, and a filled search field. Their own nav* keys of
+   * ETMSK_Theme, kept apart from --sk-marker, which is the split view's focus mark.
    */
   --sk-nav-surface: #f7f7f9;
   --sk-nav-border: #e1e7ef;
@@ -137,6 +136,53 @@
   --sk-go-fill: #f1f5f9;
   --sk-go-fill-soft: #f8fafc;
   --sk-go-icon: #64748b;
+
+  /*
+   * The rest of the new UI palette (ETP-6485). Every colour the rules paint is one of these tokens:
+   * no rule below writes a palette colour of its own, and verify/check-source.mjs (G5) keeps it so.
+   * Any of them can be overridden per client, role or user with the ETMSK_Theme preference (the
+   * README lists the keys), and etendo-skin.js derives the hover and soft shades of the ones a
+   * customer is likely to change.
+   *
+   * Brand: the soft violet behind a selected row and a focused field, the slate ramp of glyphs and
+   * secondary text, the lavender table head and its rules, and the link blue of foreign keys.
+   */
+  --sk-on-ink: #ffffff;
+  /* The ink as text on a light surface. etendo-skin.js darkens it when a light ink is set. */
+  --sk-ink-text: var(--sk-go-ink);
+  --sk-ink-soft: #ece8f6;
+  --sk-ink-subtle: #6d7ab6;
+  --sk-ink-line: #8f99c7;
+  --sk-grid-header: #cbcff1;
+  --sk-grid-header-line: #b8bada;
+  --sk-link: #004aca;
+
+  /*
+   * Neutrals: the near-black every translucent grey is mixed from, the rules between cells and
+   * around cards, the pale fills, and the dark inks of headings and tab titles.
+   */
+  --sk-shade: #00030d;
+  --sk-line: #e3e5ea;
+  --sk-line-soft: #eff0f1;
+  --sk-line-gray: #e5e7eb;
+  --sk-line-strong: #d1d5db;
+  --sk-fill-soft: #f9fafb;
+  --sk-fill-muted: #f7f7f9;
+  --sk-ink-gray: #374151;
+  --sk-heading: #1d2433;
+  --sk-tab-title: #1d223a;
+  --sk-nav-chip: #e3e4e6;
+  --sk-placeholder: #c4c8d4;
+
+  /*
+   * Document status badges, the new UI's statusConfig: they mean the same thing whatever the
+   * brand, so they are tokens for completeness rather than for branding.
+   */
+  --sk-status-ink: #2a2c32;
+  --sk-status-neutral: #e5e5e6;
+  --sk-status-done: #008000;
+  --sk-status-warn: #ffcc00;
+  --sk-status-bad: #dc143c;
 
   --sk-radius: 8px;
   --sk-font: "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -1076,7 +1122,7 @@
 /* Notes: the new note is the new UI's dashed "Add Note" box, and each note a soft card. */
 .etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] textarea[class^="OBFormFieldInput"] {
   background-color: var(--sk-surface);
-  border: 2px dashed #8f99c7;
+  border: 2px dashed var(--sk-ink-line);
   border-radius: 16px;
   padding: 8px 12px;
   font-family: var(--sk-font);
@@ -1092,7 +1138,7 @@
 
 .etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td[class^="OBFormButton"] {
   background-color: var(--sk-go-ink);
-  color: #ffffff;
+  color: var(--sk-on-ink);
   border-radius: 999px;
   text-transform: none;
 }
@@ -1107,7 +1153,7 @@
  * is the current user's) and the text. The bar takes the new UI's lavender, the user's own its ink.
  */
 .etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td[class^="OBNoteListGrid"][class$="NoteCell"] {
-  background-color: #8f99c7;
+  background-color: var(--sk-ink-line);
   border: 0 none;
   border-radius: var(--sk-radius) 0 0 var(--sk-radius);
 }
@@ -1120,7 +1166,7 @@
   font-family: var(--sk-font);
   font-size: 13px;
   color: var(--sk-text);
-  background-color: #f7f7f9;
+  background-color: var(--sk-fill-muted);
   border: 0 none;
   border-radius: 0 var(--sk-radius) var(--sk-radius) 0;
   padding-inline: 10px;
@@ -1170,7 +1216,7 @@
   font-family: var(--sk-font);
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--sk-ink-gray);
   text-decoration: none;
   text-align: center;
   padding: 0 12px;
@@ -1179,12 +1225,12 @@
   border: 0 none;
   border-inline: 4px solid transparent;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px #e5e7eb;
+  box-shadow: inset 0 0 0 1px var(--sk-line-gray);
   cursor: pointer;
 }
 
 .etskin-on div[eventproxy^="isc_OBAttachmentCanvasItem"] td.OBLinkButtonItem:hover {
-  background-color: #f9fafb;
+  background-color: var(--sk-fill-soft);
   color: var(--sk-text);
 }
 
@@ -1198,15 +1244,15 @@
 /* Linked items: two white panes with a hairline, rows divided by a light line, as in the new UI. */
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] .listGrid {
   background-color: var(--sk-surface);
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--sk-line-strong);
   border-radius: 4px;
 }
 
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] .OBGridHeaderBar,
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] div[class^="OBGridHeaderCell"],
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridHeaderCell"] {
-  background-color: #f7f7f9;
-  border-color: #e5e7eb;
+  background-color: var(--sk-fill-muted);
+  border-color: var(--sk-line-gray);
 }
 
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridHeaderCellTitle"] {
@@ -1223,23 +1269,23 @@
   font-weight: 500;
   color: var(--sk-text);
   background-color: var(--sk-surface);
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--sk-line-gray);
   padding-inline: 12px;
 }
 
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridCell"][class*="Over"],
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"][class*="Over"] {
-  background-color: #f9fafb;
+  background-color: var(--sk-fill-soft);
 }
 
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridCell"][class*="Selected"],
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"][class*="Selected"] {
-  background-color: #ece8f6;
+  background-color: var(--sk-ink-soft);
 }
 
 /* The linked records themselves are links to their window: the ink the grid's reference links use. */
 .etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"] {
-  color: var(--sk-go-ink);
+  color: var(--sk-ink-text);
   cursor: pointer;
 }
 
@@ -1426,13 +1472,13 @@
 .etskin-on .etskin-tray-item:hover {
   background-color: var(--sk-surface);
   border-radius: 999px;
-  --sk-icon-color: var(--sk-go-ink);
+  --sk-icon-color: var(--sk-ink-text);
 }
 
 .etskin-on .etskin-tray-item.OBNavBarComponentSelected {
   background-color: var(--sk-surface);
   border-radius: 999px;
-  --sk-icon-color: var(--sk-go-ink);
+  --sk-icon-color: var(--sk-ink-text);
 }
 
 /* The stock widgets bring their own artwork; inside a chip the mask below is the artwork. */
@@ -1889,23 +1935,23 @@
   font-size: 14px !important;
   font-weight: 500;
   line-height: 20px;
-  color: #00030d !important;
-  background-color: rgba(0, 3, 13, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(0, 3, 13, 0.1);
+  color: var(--sk-shade) !important;
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-shade) 10%, transparent);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .etskin-on .etskin-home-actions [class^="OBMyOBLeftColumnLink"]:hover {
-  background-color: rgba(0, 3, 13, 0.1);
-  color: #00030d !important;
+  background-color: color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  color: var(--sk-shade) !important;
 }
 
 /* The Add Widget and Admin Others popovers (etendo-skin-nav.js, floatDialogs), over the widgets. */
 .etskin-on .etskin-home-dialog {
   border: 0 !important;
   border-radius: 12px;
-  box-shadow: 0 0 0 1px #e3e5ea, 0 8px 24px rgb(0 3 13 / 12%);
+  box-shadow: 0 0 0 1px var(--sk-line), 0 8px 24px color-mix(in srgb, var(--sk-shade) 12%, transparent);
   background-color: var(--sk-surface);
 }
 
@@ -2027,7 +2073,7 @@
 .etskin-on .OBWidgetHeader,
 .etskin-on .OBWidgetBody {
   /* the important beats a transparent fill on the body from a broader rule */
-  background-color: #f5f6fa !important;
+  background-color: var(--sk-canvas-tint) !important;
   border-color: transparent;
 }
 
@@ -2046,7 +2092,7 @@
 
 .etskin-on .OBWidgetHeaderText {
   font-size: 14px;
-  color: #00030d;
+  color: var(--sk-shade);
 }
 
 /*
@@ -2066,25 +2112,25 @@
 .etskin-on .OBWidgetBody [class^="OBGridHeaderCell"] {
   font-size: 12px;
   font-weight: 600;
-  color: #6d7ab6;
+  color: var(--sk-ink-subtle);
   border-color: transparent;
 }
 
 .etskin-on .OBWidgetBody [class^="OBGridCell"] {
-  color: #00030d;
-  border-bottom: 1px solid rgba(0, 3, 13, 0.1);
+  color: var(--sk-shade);
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-shade) 10%, transparent);
 }
 
 .etskin-on .OBWidgetBody .OBGridLinkButton,
 .etskin-on .OBWidgetBody .OBQueryListShowAllLabel {
-  color: #2563eb !important;
+  color: var(--sk-primary) !important;
 }
 
 .etskin-on .OBWidgetBody .OBQueryListRowsNumberLabel,
 .etskin-on .OBWidgetBody .OBQueryListShowAllLabel {
   font-family: var(--sk-font);
   font-size: 12px;
-  color: #6d7ab6;
+  color: var(--sk-ink-subtle);
 }
 
 /* -------------------------------------------------------------- statusbar */
@@ -2805,7 +2851,7 @@
   line-height: 30px;
   text-align: start;
   color: var(--sk-text);
-  background-color: #e3e4e6;
+  background-color: var(--sk-nav-chip);
   border: 0 none;
   border-radius: 999px;
   cursor: pointer;
@@ -2816,7 +2862,7 @@
 }
 
 .etskin-on .etskin-nav-chip:hover {
-  background-color: #d9d8dd;
+  background-color: var(--sk-nav-highlight);
 }
 
 .etskin-on .etskin-nav-chip:focus-visible {
@@ -3623,32 +3669,32 @@
 
 /* Not started, or not a state anybody acts on. */
 .etskin-on .etskin-status-neutral {
-  color: #2a2c32;
-  background-color: #e5e5e6;
+  color: var(--sk-status-ink);
+  background-color: var(--sk-status-neutral);
 }
 
 /* The new UI's primary tag: transferred, re-opened. */
 .etskin-on .etskin-status-active {
-  color: #fff;
-  background-color: #2a1757;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
 }
 
 /* Booked, closed, posted, accepted. */
 .etskin-on .etskin-status-done {
   color: #fff;
-  background-color: #008000;
+  background-color: var(--sk-status-done);
 }
 
 /* Under way, modified, printed, being evaluated. */
 .etskin-on .etskin-status-warn {
-  color: #2a2c32;
-  background-color: #ffcc00;
+  color: var(--sk-status-ink);
+  background-color: var(--sk-status-warn);
 }
 
 /* Voided, rejected, inactive, not paid or in error. */
 .etskin-on .etskin-status-bad {
   color: #fff;
-  background-color: #dc143c;
+  background-color: var(--sk-status-bad);
 }
 
 /* ----------------------------------------------------------- accessibility */
@@ -3811,7 +3857,7 @@
 .etskin-on .etskin-go td[class^="OBGridLinkCell"] {
   font-size: 12.5px;
   border-width: 0 1px 1px 0;
-  border-color: #eff0f1;
+  border-color: var(--sk-line-soft);
   padding: 0 8px;
 }
 
@@ -3822,19 +3868,19 @@
 
 .etskin-on .etskin-go td[class^="OBGridCell"][class*="Selected"],
 .etskin-on .etskin-go td[class^="OBTreeGridCell"][class*="Selected"] {
-  background-color: #ece8f6;
+  background-color: var(--sk-ink-soft);
 }
 
 .etskin-on .etskin-go .OBGridHeaderBar {
-  background-color: #cbcff1;
-  border-color: #b8bada;
+  background-color: var(--sk-grid-header);
+  border-color: var(--sk-grid-header-line);
 }
 
 .etskin-on .etskin-go td[class^="OBGridHeaderCell"],
 .etskin-on .etskin-go div[class^="OBGridHeaderCell"] {
   border-width: 0 1px 0 0;
   border-style: solid;
-  border-color: #b8bada;
+  border-color: var(--sk-grid-header-line);
 }
 
 .etskin-on .etskin-go [class^="OBGridHeaderCellTitle"] {
@@ -3846,7 +3892,7 @@
 
 /* A reference cell's link to its record (etendo-skin-grid.js), in the new UI's link blue. */
 .etskin-on .etskin-go .etskin-fk {
-  color: #004aca;
+  color: var(--sk-link);
   cursor: pointer;
 }
 
@@ -3900,10 +3946,10 @@
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"],
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"],
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"] {
-  color: rgb(0 3 13 / 80%);
-  background-color: rgb(0 3 13 / 5%);
+  color: color-mix(in srgb, var(--sk-shade) 80%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
   border: 0 none;
-  border-bottom: 2px solid rgb(0 3 13 / 30%);
+  border-bottom: 2px solid color-mix(in srgb, var(--sk-shade) 30%, transparent);
   border-radius: 4px 4px 0 0;
   box-shadow: none;
 }
@@ -3920,8 +3966,8 @@
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"]:hover,
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"]:hover,
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"]:hover {
-  background-color: rgb(0 3 13 / 10%);
-  border-bottom-color: rgb(0 3 13 / 100%);
+  background-color: color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--sk-shade) 100%, transparent);
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldInput"][class*="Focused"],
@@ -3931,9 +3977,9 @@
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"]:focus,
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"]:focus,
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"]:focus-within {
-  color: #2a1757;
-  background-color: #ece8f6;
-  border-bottom-color: #2a1757;
+  color: var(--sk-ink-text);
+  background-color: var(--sk-ink-soft);
+  border-bottom-color: var(--sk-go-ink);
   box-shadow: none;
 }
 
@@ -3951,7 +3997,7 @@
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"][class*="Disabled"],
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"][class*="Disabled"] {
   background-color: transparent;
-  border-bottom: 2px dotted rgb(0 3 13 / 40%);
+  border-bottom: 2px dotted color-mix(in srgb, var(--sk-shade) 40%, transparent);
   border-radius: 8px 8px 0 0;
 }
 
@@ -4009,7 +4055,7 @@
   position: absolute;
   inset: 8px 0 0 0;
   background-color: var(--sk-surface);
-  box-shadow: inset 0 0 0 1px #d1d5db;
+  box-shadow: inset 0 0 0 1px var(--sk-line-strong);
   border-radius: 12px;
   pointer-events: none;
 }
@@ -4017,7 +4063,7 @@
 .etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"] td[class^="OBSectionItemButton_Title"] {
   font-size: 16px;
   font-weight: 600;
-  color: #1d2433;
+  color: var(--sk-heading);
   padding-inline-start: 16px;
 }
 
@@ -4094,7 +4140,7 @@
  */
 .etskin-on .etskin-go .OBViewForm {
   border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #e5e7eb;
+  box-shadow: inset 0 0 0 1px var(--sk-line-gray);
 }
 
 /*
@@ -4103,7 +4149,7 @@
  * line, above the tab buttons SmartClient places over the strip, since a border would grow it.
  */
 .etskin-on .etskin-go .OBTabBarChild {
-  background-color: #f5f6fa;
+  background-color: var(--sk-canvas-tint);
 }
 
 .etskin-on .etskin-go .OBTabBarChild::after {
@@ -4111,7 +4157,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background-color: #d1d5db;
+  background-color: var(--sk-line-strong);
   z-index: 2147483000;
   pointer-events: none;
 }
@@ -4528,7 +4574,7 @@
 /* The new UI's window tab label: 14px medium in a dark slate, the selected one no heavier. */
 .etskin-on [class^="OBTabBarButtonMainTitle"] {
   font-size: 14px;
-  color: #1d223a;
+  color: var(--sk-tab-title);
 }
 
 .etskin-on [class^="OBTabBarButtonMainTitle"][class*="Selected"] {
@@ -4591,18 +4637,18 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background-color: #fcfcfd;
+  background-color: var(--sk-chip-surface);
   transition: background-color 120ms ease;
 }
 
 .etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Over"]::before,
 .etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Selected"]::before {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on .OBTabBarMain:has(> :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Over"]) > :nth-child(1 of div:has(td[class^="OBTabBarButtonMainTitle"])) td[class^="OBTabBarButtonMainTitle"],
 .etskin-on .OBTabBarMain:has(> :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Selected"]) > :nth-child(1 of div:has(td[class^="OBTabBarButtonMainTitle"])) td[class^="OBTabBarButtonMainTitle"] {
-  color: #ece8f6;
+  color: var(--sk-ink-soft);
 }
 
 .etskin-on .OBTabBarMain td[class^="OBTabBarButtonMainTitle"][align]:not(:has(table))::before {
@@ -4614,7 +4660,7 @@
 
 .etskin-on [class^="OBTabBarButtonMainTop"][class*="Over"]:not([class*="Selected"]) {
   /* workspace-ui --color-baseline-0, the new UI's tab hover */
-  background-color: #fcfcfd;
+  background-color: var(--sk-chip-surface);
 }
 
 .etskin-on .etskin-go {
@@ -4627,8 +4673,8 @@
  * stand on it as white sheets.
  */
 .etskin-on .etskin-go {
-  background-color: #f5f6fa;
-  background-image: linear-gradient(var(--sk-topbar-surface) 0, #f5f6fa 420px, #f5f6fa 100%);
+  background-color: var(--sk-canvas-tint);
+  background-image: linear-gradient(var(--sk-topbar-surface) 0, var(--sk-canvas-tint) 420px, var(--sk-canvas-tint) 100%);
 }
 
 .etskin-on .etskin-go .OBToolbar {
@@ -4683,12 +4729,12 @@
  * is SmartClient's dragLine, stock a dotted salmon rule.
  */
 .etskin-on tr:has([style*="tree-grid/iconFolder"][style*="_into.png"]) > td[class^="OBTreeGridCell"] {
-  background-color: rgb(42 23 87 / 20%);
-  box-shadow: inset 0 2px 0 #2a1757, inset 0 -2px 0 #2a1757;
+  background-color: color-mix(in srgb, var(--sk-go-ink) 20%, transparent);
+  box-shadow: inset 0 2px 0 var(--sk-go-ink), inset 0 -2px 0 var(--sk-go-ink);
 }
 
 .etskin-on .dragLine {
-  border-top: 3px solid #2a1757;
+  border-top: 3px solid var(--sk-go-ink);
 }
 
 /* What follows the pointer: the dragged row's title on a small white card instead of a dotted box. */
@@ -4697,9 +4743,9 @@
   font-size: 12.5px;
   color: var(--sk-text);
   background-color: var(--sk-surface);
-  border: 1px solid #e3e5ea;
+  border: 1px solid var(--sk-line);
   border-radius: 6px;
-  box-shadow: 0 2.5px 6.25px rgb(0 3 13 / 10%);
+  box-shadow: 0 2.5px 6.25px color-mix(in srgb, var(--sk-shade) 10%, transparent);
   padding: 2px 8px;
 }
 
@@ -4720,24 +4766,24 @@
   background-color: var(--sk-surface);
   border-style: solid;
   border-width: 0 1px 1px 0;
-  border-color: #eff0f1;
+  border-color: var(--sk-line-soft);
 }
 
 .etskin-on td[class^="OBCalendarGridCell"][class*="Disabled"] {
-  background-color: #f5f6fa;
+  background-color: var(--sk-canvas-tint);
 }
 
 .etskin-on td[class^="OBCalendarGridCell"][class*="Selected"] {
-  background-color: #ece8f6;
+  background-color: var(--sk-ink-soft);
 }
 
 /* Today's column in the day and week views (getDateStyle, etendo-skin.js). */
 .etskin-on td.etskin-cal-today {
-  background-color: rgb(42 23 87 / 7%);
+  background-color: color-mix(in srgb, var(--sk-go-ink) 7%, transparent);
 }
 
 .etskin-on div[eventproxy*="Calendar_"] .headerBar {
-  background-color: #cbcff1;
+  background-color: var(--sk-grid-header);
 }
 
 .etskin-on [class^="OBCalendarGridHeaderCell"] {
@@ -4745,7 +4791,7 @@
   font-size: 12.8px;
   font-weight: 500;
   color: rgb(0 0 0 / 87%);
-  border-color: #b8bada;
+  border-color: var(--sk-grid-header-line);
 }
 
 .etskin-on div[eventproxy*="Calendar_"] .labelColumn {
@@ -4754,13 +4800,13 @@
   padding: 0 4px;
   color: var(--sk-text-muted);
   background-color: var(--sk-surface);
-  border-color: #eff0f1;
+  border-color: var(--sk-line-soft);
 }
 
 .etskin-on .OBEventWindow {
-  background-color: #ece8f6;
+  background-color: var(--sk-ink-soft);
   border: 0;
-  border-left: 3px solid #2a1757;
+  border-left: 3px solid var(--sk-go-ink);
   border-radius: 6px;
 }
 
@@ -4768,7 +4814,7 @@
 .etskin-on .OBEventWindowBody {
   font-family: var(--sk-font);
   font-size: 12px;
-  color: #2a1757;
+  color: var(--sk-ink-text);
   background-color: transparent;
   padding: 2px 6px 0;
 }
@@ -4784,18 +4830,18 @@
   font-size: 12px;
   color: var(--sk-text);
   background-color: var(--sk-surface);
-  border-color: #eff0f1;
+  border-color: var(--sk-line-soft);
 }
 
 .etskin-on div[eventproxy*="Calendar_"] [class^="calMonthOtherDay"] {
   color: var(--sk-text-faint);
-  background-color: #f5f6fa;
+  background-color: var(--sk-canvas-tint);
 }
 
 .etskin-on div[eventproxy*="Calendar_"] .calMonthEventLink {
   font-family: var(--sk-font);
   font-size: 12px;
-  color: #2a1757;
+  color: var(--sk-ink-text);
   text-decoration: none;
 }
 
@@ -4815,7 +4861,7 @@
   text-transform: none;
   font-weight: 500;
   font-size: 14px;
-  color: #fff;
+  color: var(--sk-on-ink);
   background-color: var(--sk-go-ink);
   border: 1px solid var(--sk-go-ink);
   border-radius: 999px;
@@ -4828,22 +4874,22 @@
 
 .etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButtonSecondary"],
 .etskin-on .OBPopupBody [class^="OBFormButtonSecondary"] {
-  color: rgb(0 3 13 / 70%);
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
   background-color: var(--sk-surface);
-  border-color: rgb(0 3 13 / 20%);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
 }
 
 .etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButtonSecondary"][class*="Over"],
 .etskin-on .OBPopupBody [class^="OBFormButtonSecondary"][class*="Over"] {
-  color: #fff;
+  color: var(--sk-on-ink);
   background-color: var(--sk-go-ink);
   border-color: var(--sk-go-ink);
 }
 
 .etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButton"][class*="Disabled"],
 .etskin-on .OBPopupBody [class^="OBFormButton"][class*="Disabled"] {
-  color: rgb(0 3 13 / 40%);
-  background-color: rgb(0 3 13 / 6%);
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
   border-color: transparent;
 }
 
@@ -4852,8 +4898,8 @@
  * the parameters on a white sheet.
  */
 .etskin-on div[eventproxy^="isc_processDefinition_"][eventproxy$="_0"] {
-  background-color: #f5f6fa;
-  background-image: linear-gradient(var(--sk-topbar-surface) 0, #f5f6fa 420px, #f5f6fa 100%);
+  background-color: var(--sk-canvas-tint);
+  background-image: linear-gradient(var(--sk-topbar-surface) 0, var(--sk-canvas-tint) 420px, var(--sk-canvas-tint) 100%);
 }
 
 .etskin-on div[eventproxy^="isc_processDefinition_"] .OBToolbar {
@@ -4866,7 +4912,7 @@
    a loop (ETP-6446). */
 .etskin-on div[eventproxy^="isc_processDefinition_"] .OBFormContainerLayout {
   background-color: var(--sk-surface);
-  box-shadow: 0 0 0 1px #e3e5ea;
+  box-shadow: 0 0 0 1px var(--sk-line);
   border-radius: 12px;
 }
 
@@ -4874,7 +4920,7 @@
 .etskin-on .OBPopupHeader {
   background: var(--sk-surface);
   background-image: none;
-  border-bottom: 1px solid #e3e5ea;
+  border-bottom: 1px solid var(--sk-line);
 }
 
 .etskin-on .OBPopupHeaderText {
@@ -4908,13 +4954,13 @@
  * keep their shape but not their own states.
  */
 .etskin-on {
-  --sk-btn-ink: #3f4a7e;
-  --sk-btn-fill-hover: #2a1757;
-  --sk-btn-ink-hover: #fcfcfd;
-  --sk-btn-ink-disabled: rgba(0, 3, 13, 0.3);
-  --sk-btn-primary-fill: #2a1757;
-  --sk-btn-primary-fill-hover: #1b0f3a;
-  --sk-btn-ring: 0 0 0 2px #fcfcfd, 0 0 0 4px #2a1757;
+  --sk-btn-ink: var(--sk-chip-ink);
+  --sk-btn-fill-hover: var(--sk-go-ink);
+  --sk-btn-ink-hover: var(--sk-chip-surface);
+  --sk-btn-ink-disabled: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+  --sk-btn-primary-fill: var(--sk-go-ink);
+  --sk-btn-primary-fill-hover: var(--sk-go-ink-hover);
+  --sk-btn-ring: 0 0 0 2px var(--sk-chip-surface), 0 0 0 4px var(--sk-go-ink);
 }
 
 .etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"]) {
@@ -5030,18 +5076,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next.png"],
@@ -5049,18 +5095,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize.png"],
@@ -5068,18 +5114,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore.png"],
@@ -5087,32 +5133,32 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v5H3 M16 3v5h5 M21 16h-5v5 M3 16h5v5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v5H3 M16 3v5h5 M21 16h-5v5 M3 16h5v5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Down.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker.png"],
@@ -5120,18 +5166,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control.png"],
@@ -5139,18 +5185,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker.png"],
@@ -5158,18 +5204,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon.png"],
@@ -5177,18 +5223,18 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4 M7 9l5-5 5 5 M4 20h16'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4 M7 9l5-5 5 5 M4 20h16'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon.png"],
@@ -5196,37 +5242,37 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Down.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Down.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/ico-to-new-tab.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/grid/gridHeader_sortAscending.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5 M6 11l6-6 6 6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5 M6 11l6-6 6 6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/grid/gridHeader_sortDescending.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14 M6 13l6 6 6-6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14 M6 13l6 6 6-6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
 }
@@ -5240,7 +5286,7 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Inactive.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over_Inactive.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
 }
@@ -5249,25 +5295,25 @@
 .etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Over_Inactive.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over_Inactive.png"] {
-  background-color: #2a1757;
+  background-color: var(--sk-go-ink);
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
   object-position: -9999px 0;
-  background-color: var(--sk-glyph-ink, #3f4a7e);
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z'/%3E%3C/svg%3E") center / 32px 32px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z'/%3E%3C/svg%3E") center / 32px 32px no-repeat;
 }
 
 .etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
-  background-color: rgb(0 3 13 / 30%);
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
 }
 
 /* The Image field's placeholder is a neutral picture, not a control. */
 .etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable.png"],
 .etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
-  background-color: #c4c8d4;
+  background-color: var(--sk-placeholder);
 }
 
 
@@ -5349,7 +5395,7 @@
   position: absolute;
   inset: calc(50% - 12px) calc(50% - 12px);
   border-radius: 999px;
-  background-color: var(--sk-btn-ink, #3f4a7e);
+  background-color: var(--sk-btn-ink, var(--sk-chip-ink));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
