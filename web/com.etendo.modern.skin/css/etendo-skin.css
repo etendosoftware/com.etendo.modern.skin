@@ -1873,6 +1873,47 @@
   color: var(--sk-icon-color) !important;
 }
 
+/*
+ * The stock Application menu, kept when ETMSK_Navigation = topbar: a menu like the toolbar's Actions,
+ * so it is drawn like it - the label in the band's ink with Actions' insets, and the same chevron.
+ * etendo-skin-topbar.js makes the pill as tall as the others and wide enough for both.
+ */
+.etskin-on .etskin-tray-appmenu .OBApplicationMenuButton,
+.etskin-on .etskin-tray-appmenu .OBApplicationMenuButton:hover {
+  color: var(--sk-text) !important;
+  padding: 0 24px 0 14px !important;
+  text-align: start;
+  /* The pill carries the hover and open states; a fill on the cell would cover the chevron. */
+  background-color: transparent;
+  border-radius: 0;
+}
+
+.etskin-on .etskin-tray-appmenu:hover,
+.etskin-on .etskin-tray-appmenu.OBNavBarComponentSelected {
+  background-color: var(--sk-surface);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-tray-appmenu::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  border-inline-end: 1.5px solid var(--sk-text-muted);
+  border-block-end: 1.5px solid var(--sk-text-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* While the menu is open the chevron points back up, as the toolbar menus' do. */
+.etskin-on .etskin-tray-appmenu.OBNavBarComponentSelected::after {
+  margin-top: -1px;
+  transform: rotate(-135deg);
+}
+
 /* The two quick launch buttons are masked further up; in a chip they only need to be centred. */
 .etskin-on .etskin-tray-item .OBNavBarCreateNew,
 .etskin-on .etskin-tray-item .OBQuickLaunch {

@@ -47,6 +47,8 @@
 
   // 40px buttons, and 8px above and below a 46px tray: GO's 62px bar.
   var BUTTON = 40;
+  // The Application menu's start inset plus the chevron's room (see .etskin-tray-appmenu).
+  var APP_MENU_ROOM = 38;
   var GAP = 8;
   /*
    * The tray's own padding, which has to match the padding the stylesheet gives .OBNavBarToolStrip:
@@ -495,6 +497,20 @@
 
     if (!isIcon(inner)) {
       wrapper.setHeight(BUTTON);
+      // The label is drawn in a table as tall as the inner canvas: at its stock 26px it sat at the
+      // top of the 40px pill instead of in its middle.
+      if (inner.setHeight) {
+        inner.setHeight(BUTTON);
+      }
+      if (inner.getClassName && inner.getClassName() === 'OBApplicationMenuButton') {
+        // With ETMSK_Navigation = topbar the stock Application menu stays: it reads as a menu like
+        // the toolbar's Actions, so it takes that pill's insets and chevron (the stylesheet), and
+        // the room they need.
+        resize(inner, inner.getVisibleWidth() + APP_MENU_ROOM, BUTTON);
+        resize(wrapper, inner.getVisibleWidth(), BUTTON);
+        keepMarked(wrapper, MARKER + 'item ' + MARKER + 'wide ' + MARKER + 'appmenu');
+        return;
+      }
       keepMarked(wrapper, MARKER + 'item ' + MARKER + 'wide');
       return;
     }
