@@ -2338,7 +2338,7 @@
     // they load. Only pages carrying the 2.50 stylesheet are touched; a cross-origin frame throws on
     // .document and is skipped. The page paints stock for a moment before the link applies.
     var dressClassicFrame = function (win) {
-      var doc, link, i;
+      var doc, link, tokens, i;
       try {
         doc = win.document;
       } catch (e) {
@@ -2359,6 +2359,14 @@
         link.href = OB.Application.contextUrl + CLASSIC_SHEET;
         (doc.head || doc.documentElement).appendChild(link);
         doc.documentElement.className += ' etskin-on';
+        // Custom properties do not cross into a frame: carry over the ones ETMSK_Theme set on this
+        // document, so a customer palette reaches the classic page too (ETP-6485).
+        tokens = document.documentElement.style;
+        for (i = 0; i < tokens.length; i++) {
+          if (tokens[i].indexOf('--sk-') === 0) {
+            doc.documentElement.style.setProperty(tokens[i], tokens.getPropertyValue(tokens[i]));
+          }
+        }
       }
       for (i = 0; i < win.frames.length; i++) {
         dressClassicFrame(win.frames[i]);
