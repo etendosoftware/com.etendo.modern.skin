@@ -92,10 +92,16 @@
     statusBad: 'status-bad'
   };
 
+  /*
+   * cellHeight and fieldHeight size the grids and fields outside the standard windows (selectors,
+   * popups, widgets). The windows draw the new UI's denser table and form (ETP-6245): windowRow for
+   * their grids, trees and pick and execute grids, formField for the record form. comfortable is
+   * the new UI as measured; compact and spacious move both one 4px step (ETP-6486).
+   */
   var DENSITIES = {
-    compact: { cellHeight: 30, fieldHeight: 28, tabBar: 38 },
-    comfortable: { cellHeight: 36, fieldHeight: 32, tabBar: 44 },
-    spacious: { cellHeight: 42, fieldHeight: 36, tabBar: 48 }
+    compact: { cellHeight: 30, fieldHeight: 28, tabBar: 38, windowRow: 28, formField: 24 },
+    comfortable: { cellHeight: 36, fieldHeight: 32, tabBar: 44, windowRow: 32, formField: 28 },
+    spacious: { cellHeight: 42, fieldHeight: 36, tabBar: 48, windowRow: 36, formField: 32 }
   };
 
   var DEFAULT_FONT =
@@ -328,6 +334,7 @@
     set('cell-height', density.cellHeight + 'px');
     set('field-height', density.fieldHeight + 'px');
     set('tabbar-height', density.tabBar + 'px');
+    set('form-field-height', density.formField + 'px');
 
     if (root.className.indexOf(ROOT_CLASS) === -1) {
       root.className = root.className ? root.className + ' ' + ROOT_CLASS : ROOT_CLASS;
@@ -621,7 +628,7 @@
       applyTokens(tokens);
       applySmartClient(tokens);
       if (typeof OB !== 'undefined' && OB) {
-        OB.ETSkin = { tokens: tokens, statusBadge: statusBadge };
+        OB.ETSkin = { tokens: tokens, density: DENSITIES[tokens.density], statusBadge: statusBadge };
         defineLabels(OB.ETSkin);
       }
     }

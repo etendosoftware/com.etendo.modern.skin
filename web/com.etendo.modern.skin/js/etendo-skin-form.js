@@ -529,9 +529,13 @@
     ]
   };
   var COLUMN_STORE = 'etskin.columns.v1';
-  // The new UI's table, measured from workspace-ui: a dense 32px row under a 32px header.
+  // The new UI's table, measured from workspace-ui: a dense 32px row under a 32px header. The row
+  // follows the density preference (etendo-skin.js, windowRow); 32px is comfortable.
   var ROW_HEIGHT = 32;
   var HEADER_HEIGHT = 32;
+  var rowHeight = function () {
+    return (OB.ETSkin && OB.ETSkin.density && OB.ETSkin.density.windowRow) || ROW_HEIGHT;
+  };
   // The tree column holds the indent, chevron, checkbox and folder before its value: at the list's
   // 100px an account code three levels down was cut to nothing.
   var TREE_COLUMN_WIDTH = 240;
@@ -1365,7 +1369,7 @@
       grid.etskinInitial[cols[i].name] = !!grid.fieldIsVisible(cols[i].name);
     }
     if (grid.setCellHeight) {
-      grid.setCellHeight(ROW_HEIGHT);
+      grid.setCellHeight(rowHeight());
     }
     if (grid.setHeaderHeight) {
       grid.setHeaderHeight(HEADER_HEIGHT);
@@ -1373,7 +1377,7 @@
     // The same tab shown as a tree is a second grid with the stock 25px rows: the records shrank
     // the moment the user switched to the tree.
     if (tree && tree.setCellHeight) {
-      tree.setCellHeight(ROW_HEIGHT);
+      tree.setCellHeight(rowHeight());
       tree.setHeaderHeight(HEADER_HEIGHT);
     }
     applyColumns(view);
@@ -2071,7 +2075,7 @@
     // under it reach the grid in a process tab, which has no standard window around it. Core passes the
     // row height from the skin's style token, which the grid parameter also sizes itself by.
     if (OB.Styles && OB.Styles.Process && OB.Styles.Process.PickAndExecute) {
-      OB.Styles.Process.PickAndExecute.gridCellHeight = ROW_HEIGHT;
+      OB.Styles.Process.PickAndExecute.gridCellHeight = rowHeight();
     }
     if (isc.OBPickAndExecuteGrid) {
       isc.OBPickAndExecuteGrid.addProperties({
