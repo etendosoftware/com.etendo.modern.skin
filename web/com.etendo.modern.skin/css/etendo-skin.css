@@ -4085,13 +4085,14 @@
 }
 
 /*
- * GO form density: 12px labels over 28px fields, one step below the 13px and 32px the rest of the
+ * GO form density: 12px labels over 28px fields (comfortable; --sk-form-field-height follows the
+ * density preference), one step below the 13px and 32px the rest of the
  * skin uses, so a section title is no longer the same size as what it groups. Only the record form
  * of a standard window; grids, filters and popups keep the configured density. The arrow is the
  * 21px list image SmartClient draws at 32px, brought back to its size.
  */
 .etskin-on .etskin-go .OBViewForm {
-  --sk-field-height: 28px;
+  --sk-field-height: var(--sk-form-field-height, 28px);
 }
 
 .etskin-on .etskin-go .OBViewForm [class^="OBFormFieldLabel"] {

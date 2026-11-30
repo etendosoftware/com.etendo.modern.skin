@@ -122,7 +122,7 @@ custom property.
 | Key | Values | Notes |
 | --- | --- | --- |
 | `radius` | any CSS length | Corner radius for fields, buttons and cells. |
-| `density` | `compact`, `comfortable`, `spacious` | Row height, field height and tab bar height. |
+| `density` | `compact`, `comfortable`, `spacious` | Row, field and tab bar heights. In the windows, `comfortable` is the new UI's table and form (32px rows, 28px record fields); `compact` and `spacious` move them one 4px step (28/24 and 36/32), pick and execute grids included. Grids and fields outside the windows use 30/28, 36/32 and 42/36. |
 | `font` | any CSS font stack | Defaults to Inter, which the module ships, with a system fallback. |
 | `preset` | `etendoNext` | Accepted for compatibility; any other name reads as `etendoNext`. |
 
