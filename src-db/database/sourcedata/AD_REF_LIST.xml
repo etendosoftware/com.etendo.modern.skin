@@ -19,7 +19,7 @@
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <ISACTIVE><![CDATA[Y]]></ISACTIVE>
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <VALUE><![CDATA[ETMSK_Theme]]></VALUE>
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <NAME><![CDATA[Modern Skin Theme]]></NAME>
-<!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <DESCRIPTION><![CDATA[JSON object overriding the skin design tokens, e.g. {"preset":"etendo"} or {"preset":"slate","primary":"#0f766e","radius":"4px"}. Empty means the etendoNext preset; any omitted key falls back to the preset.]]></DESCRIPTION>
+<!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <DESCRIPTION><![CDATA[JSON object with the colour, density, radius and font keys to override, e.g. {"ink":"#0f766e","topbar":"#ccfbf1"} or {"density":"compact"}. Empty means the default look of the new UI; the README lists every key.]]></DESCRIPTION>
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <AD_REFERENCE_ID><![CDATA[A26BA480E2014707B47257024C3CBFF7]]></AD_REFERENCE_ID>
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64-->  <AD_MODULE_ID><![CDATA[82257866FAE7421381C9A5FC45C2D76D]]></AD_MODULE_ID>
 <!--7DFDB9D1EFBB4451A09BBC3A59452E64--></AD_REF_LIST>
