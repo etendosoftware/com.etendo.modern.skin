@@ -64,6 +64,7 @@ called on that path.
 
 | Target | Where | What the skin does | If it changes |
 | --- | --- | --- | --- |
+| `isc.Dialog.Warn.showMessage` (the shared `isc_globalWarn` dialog of `isc.say`, `isc.warn`, `isc.confirm`, `isc.ask`) | `etendo-skin.js:585` | Wrapped on the instance's object: after Core's and SmartClient's show, sizes the toolbar's buttons to share the width at 36px and gives every button after the first `OBFormButtonSecondary` (ETP-6556). | The dialog keeps the new look but its buttons are stock 22px and auto-width. |
 | `isc.ListGrid.prototype.updateSorter` | `etendo-skin.js:401` | Makes the corner sort button's `draw` idempotent (it was drawn twice with native scrollbars: `TypeError '$123y'`). | The console errors come back on every window. |
 | `isc.ImgSectionHeader.prototype.setTitle`, `draw` | `etendo-skin-form.js:189` | Adds the chevron to form section titles and tells `OBSectionItemButton` apart at draw time. | Sections without chevrons; Notes / Attachments lose theirs on recount. |
 
@@ -136,6 +137,7 @@ called on that path.
 | `OBFormButton` | `height` | `:507` |
 | `OBCalendar` | `getDateStyle` (a method: SmartClient's documented per-date style seam, which Core leaves returning `null`). Returns `etskin-cal-today` for today's cells in the day and week views; the month view never calls it. | `:468` |
 | `OBGrid`, `OBTreeGrid` | `filterEditorDefaults.height` (`changeDefaults`) | `:513` |
+| `isc.Dialog.Warn` (the plain object, before its first use) | `width: 440`, `showHeaderIcon`, `showEdges`, `showHeaderBackground: false`, `headerDefaults.height: 48`, `bodyDefaults` margins 0, `messageStackDefaults`, `messageIconDefaults` 24px, `messageLabelProperties.width`, `toolbarProperties` (ETP-6556). If it is already an instance, only the `showMessage` wrapper is applied. The stylesheet scopes its rules to `eventproxy` `isc_globalWarn` and reads the tone from the stock icon (`Dialog/<name>.png`). | `:538` |
 
 A renamed class is skipped silently (`addProperties` checks `isc[className]`): the field or row keeps
 its stock size.

@@ -627,6 +627,35 @@ In a parameter window the combos (Organization, General Ledger...) are drawn as 
 focus and error states, and the input inside fills its cell, so the arrow sits inside the field as in
 the window forms.
 
+### Confirmation and notice dialogs
+
+`isc.say`, `isc.warn`, `isc.confirm` and `isc.ask` (logout, delete, discard changes, process
+messages: some 70 calls in Core) all show one shared dialog, `isc.Dialog.Warn`, whose ID is
+`isc_globalWarn`. It is drawn as the new UI's modal (`ConfirmModal`), keeping its title
+(ETP-6556):
+
+- **A 440px white card** with a 12px radius, a hairline border and a soft shadow; no stock edge
+  images.
+- **A 48px head washed in the dialog's tone**, fading into the card: yellow for a warning or a
+  question (the new UI's ConfirmModal wash, `#ffeb99`), lavender for information, red for an error.
+  The tone is read from the stock icon the helper picked (`Dialog/warn.png`, `ask.png`,
+  `confirm.png`, `say.png`, `error.png`...), so it needs no hook. The title ("Confirm", "Delete
+  Record", "Note") stays, at 15px semibold, because it is the only thing that tells a question from
+  a notice.
+- **The icon and the close X redrawn as SVG masks** in the tone's ink (the PNGs were blurry).
+- **The message at 15px**, and the buttons as 36px pills sharing the width: the first (OK, Yes)
+  filled, the rest outlined.
+
+`etendo-skin.js` sets the sizes on `isc.Dialog.Warn` while it is still a plain object, before the
+first helper turns it into an instance, and wraps its `showMessage` to size the buttons once they
+exist (`Toolbar.makeButton` writes `height` and `width` null into every button, over any default).
+Every rule is scoped to `isc_globalWarn`, so the process popups that share the `OBPopup*` classes
+are not touched. With the skin off the dialog is stock.
+
+Not carried over from the new UI: the head without a title, the message as a 21.6px heading, and
+the action on the right of the cancel (Classic keeps OK and Yes first, which is also where its
+keyboard focus starts).
+
 ### Classic process popups and classic reports
 
 The buttons backed by a classic `AD_Process` (Book / Complete, Reactivate, Void on orders; Post and

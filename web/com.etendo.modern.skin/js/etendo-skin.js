@@ -498,6 +498,98 @@
     }, { passive: false });
   }
 
+  /*
+   * The confirmation and notice dialogs (ETP-6556). isc.say, isc.warn, isc.confirm and isc.ask all
+   * show one shared dialog, isc.Dialog.Warn (ID isc_globalWarn), which is a plain object of
+   * properties until the first of them turns it into an instance. Sized here, before that happens,
+   * as the new UI's modal: 440px wide, a 48px head, 24px of room around the message and the
+   * buttons, 36px pill buttons sharing the width. The look is etendo-skin.css's, scoped to
+   * isc_globalWarn, so the process popups that share the OBPopup classes are not touched.
+   *
+   * The buttons have to be sized after they are built: Toolbar.makeButton writes height and width
+   * null into every button it makes, over any default. So showMessage, the one entry point of the
+   * four helpers, is wrapped to size them once they exist. The first is the action (OK, Yes) and
+   * keeps the filled pill; the rest take the outline (OBFormButtonSecondary, as in the process
+   * windows).
+   */
+  var DIALOG = { width: 440, head: 48, margin: 24, gap: 8, button: 36, icon: 24 };
+
+  function sizeDialogButtons(dialog) {
+    var toolbar = dialog && dialog.toolbar;
+    var buttons = toolbar && toolbar.getMembers ? toolbar.getMembers() : [];
+    var room = DIALOG.width - 2 * DIALOG.margin;
+    var each = buttons.length ? Math.floor((room - DIALOG.gap * (buttons.length - 1)) / buttons.length) : 0;
+    var i;
+    var button;
+
+    for (i = 0; i < buttons.length; i++) {
+      button = buttons[i];
+      if (button.setAutoFit) {
+        button.setAutoFit(false);
+      }
+      button.setWidth(each);
+      button.setHeight(DIALOG.button);
+      if (button.setBaseStyle) {
+        button.setBaseStyle(i === 0 ? 'OBFormButton' : 'OBFormButtonSecondary');
+      }
+    }
+  }
+
+  function dressDialogs() {
+    var warn = isc.Dialog && isc.Dialog.Warn;
+    var show = warn && warn.showMessage;
+
+    if (!show || show.etskinDressed) {
+      return;
+    }
+
+    // Only while it is still the plain object: an instance already built keeps its children.
+    if (!warn.getID) {
+      isc.addProperties(warn, {
+        width: DIALOG.width,
+        showHeaderIcon: false,
+        // The stock edge table and header image sit behind the card and show square at its
+        // rounded corners.
+        showEdges: false,
+        showHeaderBackground: false,
+        // The stock body insets everything by 15px (5px below); the room is the stack's and the
+        // toolbar's margins instead, so the width adds up.
+        bodyDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('bodyDefaults'), {
+          layoutTopMargin: 0,
+          layoutLeftMargin: 0,
+          layoutRightMargin: 0,
+          layoutBottomMargin: 0
+        }),
+        headerDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('headerDefaults'), {
+          height: DIALOG.head
+        }),
+        messageStackDefaults: {
+          height: 1,
+          layoutMargin: DIALOG.margin,
+          layoutTopMargin: DIALOG.margin - 4,
+          layoutBottomMargin: DIALOG.gap,
+          membersMargin: 12
+        },
+        messageIconDefaults: { width: DIALOG.icon, height: DIALOG.icon },
+        messageLabelProperties: { width: DIALOG.width - 2 * DIALOG.margin - DIALOG.icon - 12 },
+        toolbarProperties: {
+          width: '100%',
+          height: DIALOG.button + DIALOG.gap + DIALOG.margin,
+          layoutMargin: DIALOG.margin,
+          layoutTopMargin: DIALOG.gap,
+          membersMargin: DIALOG.gap
+        }
+      });
+    }
+
+    warn.showMessage = function () {
+      var result = show.apply(this, arguments);
+      sizeDialogButtons(this);
+      return result;
+    };
+    warn.showMessage.etskinDressed = true;
+  }
+
   function applySmartClient(tokens) {
     var density = DENSITIES[tokens.density];
     var i;
@@ -573,6 +665,14 @@
     // either side, which is what etendo-skin.css insets the fields by.
     changeDefaults('OBGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
     changeDefaults('OBTreeGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
+
+    try {
+      dressDialogs();
+    } catch (e) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('Etendo Modern Skin could not dress the dialogs', e);
+      }
+    }
   }
 
   // ----------------------------------------------------------------- labels
