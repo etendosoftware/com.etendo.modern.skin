@@ -13,12 +13,16 @@
  * renamed SmartClient class, a hook that is no longer called - before a release or after a Core
  * upgrade. It runs in about a minute and touches one field of one record, which it puts back.
  *
- *   1. Login: the skin is on (<html class="etskin-on">, OB.ETSkin with its tokens), and no script
- *      error is thrown while the application loads.
+ *   1. Login: the login page links the skin's sheet (the Java SignInProvider hook); after logging in
+ *      the skin is on (<html class="etskin-on">, OB.ETSkin with its tokens), and no script error is
+ *      thrown while the application loads.
  *   2. The side navigation is built and its search opens Sales Order.
  *   3. Sales Order is a skinned window: .etskin-go, the Fields/Columns button, rows at the density.
  *   4. A record opens in the form, a field is edited and saved without an error, and is restored.
- *   5. With ETSKIN_OFF_USER set: that user, who has ETMSK_Enabled = N, gets the stock look.
+ *   5. The seams a Core upgrade is most likely to move: a classic report (Trial Balance) gets the
+ *      classic sheet inside its iframe, and the pick and execute grid class carries the window
+ *      styles and the density's row height (checked on the class, no process is opened).
+ *   6. With ETSKIN_OFF_USER set: that user, who has ETMSK_Enabled = N, gets the stock look.
  *
  * Usage:
  *   node verify/smoke.mjs --playwright <path to playwright> [--base http://localhost:8080/etendo]
@@ -55,15 +59,19 @@ async function login(browser, user, password) {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const errors = [];
   // Uncaught script errors only: the console also carries Core's own noise (a 404 on blank.gif, the
-  // unload permissions-policy notice), which says nothing about the skin.
-  page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
+  // unload permissions-policy notice), which says nothing about the skin. So does Core's legacy dojo,
+  // which reaches into every frame and throws on the workspace's cross-origin calendar widget.
+  page.on('pageerror', (e) => {
+    if (!/\/web\/js\/dojo\//.test(String(e.stack))) errors.push(String(e.message).slice(0, 160));
+  });
   await page.goto(`${BASE}/security/Login`, { waitUntil: 'domcontentloaded' });
+  const loginSheet = await page.evaluate('!!document.querySelector(\'link[href*="etendo-skin-login.css"]\')');
   await page.fill('#user', user);
   await page.fill('#password', password);
   await page.click('#buttonOK');
   await page.waitForFunction('!!window.OB && !!OB.MainView', null, { timeout: 120000 });
   await page.waitForTimeout(4000);
-  return { page, errors };
+  return { page, errors, loginSheet };
 }
 
 // The standard view of the selected tab: its top-level OBStandardView.
@@ -75,7 +83,9 @@ const VIEW = `(function () {
 const browser = await chromium.launch({ channel: arg('channel', undefined) });
 try {
   console.log('\n[LOGIN] The skin is on');
-  const { page, errors } = await login(browser, USER, PASSWORD);
+  const { page, errors, loginSheet } = await login(browser, USER, PASSWORD);
+  check('the login page links the skin sheet', loginSheet,
+    loginSheet ? 'etendo-skin-login.css' : 'missing: LoginSignInProvider no longer reaches the page');
   const on = JSON.parse(await page.evaluate(`JSON.stringify({
     root: document.documentElement.className.indexOf('etskin-on') !== -1,
     skin: !!(window.OB && OB.ETSkin && OB.ETSkin.tokens && OB.ETSkin.density)
@@ -158,6 +168,39 @@ try {
     saved.edited ? `pending ${saved.edited.pending}, error bar ${saved.edited.error}` : saved.step);
   check('the original value is restored', saved.restored && !saved.restored.pending && !saved.restored.error && saved.back,
     saved.restored ? `pending ${saved.restored.pending}, error bar ${saved.restored.error}, value back ${saved.back}` : saved.step);
+
+  console.log('\n[SEAMS] The hooks a Core upgrade is most likely to move');
+  // A classic report opens in a tab as an OBClassicWindow around an iframe, whose page (Menu.html) is
+  // a frameset with the report in one of its frames; dressClassicFrame links the classic sheet into
+  // the frame that carries the 2.50 stylesheet. AD_Process 800039 is Core's, so it holds everywhere.
+  await page.evaluate(`OB.Layout.ViewManager.openView('OBClassicWindow', {
+    processId: '800039', id: '800042', obManualURL: '/ad_reports/ReportTrialBalance.html',
+    command: 'DEFAULT', tabTitle: 'Trial Balance'
+  })`);
+  let classic = false;
+  for (let i = 0; i < 20 && !classic; i++) {
+    await page.waitForTimeout(500);
+    classic = await page.evaluate(`(function () {
+      function dressed(win) {
+        var d, i;
+        try { d = win.document; } catch (e) { return false; }
+        if (d && d.documentElement && d.documentElement.className.indexOf('etskin-on') !== -1 &&
+            d.getElementById('etskin-classic')) { return true; }
+        for (i = 0; i < win.frames.length; i++) { if (dressed(win.frames[i])) { return true; } }
+        return false;
+      }
+      return [].slice.call(document.querySelectorAll('iframe')).some(function (f) { return dressed(f.contentWindow); });
+    })()`);
+  }
+  check('a classic report gets the classic sheet', classic,
+    classic ? 'a Trial Balance frame has etskin-on and #etskin-classic' : 'missing: the classic page stays stock');
+  const pick = JSON.parse(await page.evaluate(`JSON.stringify({
+    styled: !!(isc.OBPickAndExecuteGrid && String(isc.OBPickAndExecuteGrid.getPrototype().styleName).indexOf('etskin-go') !== -1),
+    row: OB.Styles.Process.PickAndExecute.gridCellHeight,
+    density: OB.ETSkin.density.windowRow
+  })`));
+  check('the pick and execute grid is a skinned window grid', pick.styled && pick.row === pick.density,
+    `etskin-go on the class ${pick.styled}, rows ${pick.row}px, density ${pick.density}px`);
 
   check('no script error while working', errors.length === 0, errors.length ? errors.join(' | ') : 'none');
 

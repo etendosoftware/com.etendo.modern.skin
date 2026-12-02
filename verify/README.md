@@ -9,7 +9,7 @@ Playwright.
 | `record.mjs` | Logs in, puts the app in each state with `drive.js`, measures it with `capture.js`, and writes `recordings/<prefix>-<screen>.json` and `shots/<prefix>-<screen>.png`. |
 | `check-dom.mjs` | Asserts the design findings F1-F13 (`feedback.md`, thresholds in `criteria.json`) against `recordings/after-*.json`. |
 | `check-nav.mjs` | Asserts what the side navigation opens, and that popups draw no panel. |
-| `smoke.mjs` | The smoke test to run before a release and after a Core upgrade: the skin is on, the side navigation opens Sales Order, the window is skinned, and a record is edited, saved and restored. |
+| `smoke.mjs` | The smoke test to run before a release and after a Core upgrade: the login page links the skin sheet, the skin is on, the side navigation opens Sales Order, the window is skinned, a record is edited, saved and restored, a classic report gets the classic sheet in its frame, and the pick and execute grid class carries the window styles. |
 
 The screens are `grid`, `form`, `new` and `rail` on Sales Invoice opened from its menu entry, and
 `login`. `recordings/before-*` and `shots/before-*` are the stock skin as the critique saw it; they are
