@@ -33,7 +33,7 @@ depend on this one:
 
 | Contract | What it is |
 | --- | --- |
-| `OB.ETSkin` | Published by `etendo-skin.js` when the skin is on. Every script, here or in an application, stands down without it. |
+| `OB.ETSkin` | Published by `etendo-skin.js` when the skin is on. Every application script, here or in an application, stands down without it (the login script runs before there is an `OB`). |
 | `OB.ETSkin.tokens` | The resolved palette. |
 | `OB.ETSkin.statusBadge(value, label)` | The document status badge: each status value maps to one of five tones (`STATUS_TONES` in `etendo-skin.js`), drawn as the new UI's filled tag - grey, accent, green, yellow, red. Which status takes which tone copies the new UI's `statusConfig`. The new UI itself colours the badge from `AD_REF_LIST.EM_ETMETA_COLOR` (`com.etendoerp.metadata`), which only its template fills, for five values; reading that column here instead is an open decision. The grid uses it, and so does any screen that shows a status. |
 | `OB.ETSkin.topBar` | `{ tray, chip, first, refreshTitle, fit }` - `refreshTitle()` re-reads the title beside the brand; `fit()` resizes the bar's members to the room it has; `chip(wrapper, role, active)` dresses a navigation bar button as one of the tray's icon chips, marked `etskin-tray-chip` so it keeps the round shape without the shell naming its role. A module that passes a role ships the icon for it. |
@@ -53,8 +53,10 @@ depend on this one:
 | `web/com.etendo.modern.skin/js/etendo-skin-toolbar.js` | Arranges the view toolbar as the new UI's single pill: one run of glyphs in its order, the process buttons in one Actions menu after it, and the view controls (Fields / Columns and the stock view glyphs) on the right. Buttons other modules add spill into an overflow menu once the run is full. Same rule. |
 | `web/com.etendo.modern.skin/js/etendo-skin-form.js` | What a form's stylesheet cannot reach: the required marker, the link glyph, the section chevrons, the status bar title and the child panes. Also the standard windows' GO design - the Fields / Columns menu and the light frame; see [The standard windows](#the-standard-windows). Same rule. |
 | `web/com.etendo.modern.skin/js/etendo-skin-grid.js` | What a grid's stylesheet cannot reach: the row height, the header alignment, the frozen pane, the status badge, and the reference cells as links to their record (the form's own `OB.Utilities.openDirectView` call). Same rule. |
-| `src/com/etendo/modern/skin/LoginSignInProvider.java` | Puts the login stylesheet on the login page through the core's `SignInProvider` seam. |
-| `web/com.etendo.modern.skin/css/etendo-skin-login.css` | The login page, loaded by the provider above. |
+| `src/com/etendo/modern/skin/LoginSignInProvider.java` | Puts the login stylesheet and script on the login page through the core's `SignInProvider` seam. |
+| `web/com.etendo.modern.skin/css/etendo-skin-login.css` | The login page as the new UI's login card, loaded by the provider above. |
+| `web/com.etendo.modern.skin/js/etendo-skin-login.js` | What the login card needs beyond CSS: field labels, the password toggle, the subtitle, the version line. Login page only; not in the kernel bundle. |
+| `web/com.etendo.modern.skin/images/login/` | The new UI's login wash (re-encoded as JPEG) and the square Etendo mark of the card's top bar. |
 | `web/com.etendo.modern.skin/fonts/` | Inter, self hosted. Two woff2 subsets, declared by both stylesheets. |
 | `src-db/database/sourcedata/` | The module's identity (its row, the `ETMSK` prefix and its two dependencies), the three preferences (their *Property Configuration* entries and system-level seeds) and the `ETMSK_L_*` messages the scripts show. |
 | `src-util/modulescript/.../CopySkinModernPreferences.java` | Copies `com.etendoerp.skin.modern`'s `ETSKIN_*` preferences to the `ETMSK_*` names on install or update from before 1.1.0; see [Shared configuration](#shared-configuration). |
@@ -184,23 +186,50 @@ there through the one seam the core offers: `org.openbravo.erpCommon.security.Si
 interface whose implementations `Login` iterates, writing their HTML into the `sign-in` parameter
 that `Login.xml` declares and `Login.html` anchors on a `<DIV id="sign-in">`.
 
-`LoginSignInProvider` returns one `<link>` and nothing else: no script, no data, no request of its
-own, and no database read. The seam is named for alternative sign-in buttons, which is what it was
-built for; a stylesheet is not one, and that is the compromise this takes. The alternative is
-editing a core template, which a core refresh silently reverts.
+`LoginSignInProvider` returns a `<link>` to `etendo-skin-login.css` and a `<script>` for
+`etendo-skin-login.js`, built once and the same for every request. The only value in it is the core
+version (`OBVersion`, read once per JVM), which the script prints in the footer. The seam is named
+for alternative sign-in buttons, which is what it was built for; a stylesheet is not one, and that
+is the compromise this takes. The alternative is editing a core template, which a core refresh
+silently reverts.
+
+**The design is the new UI's login** (`workspace-ui`, `packages/MainUI/components/Forms/Login`),
+measured on the running page: a 400px white card centred on the new UI's pastel wash, a grey top bar
+with the square Etendo mark, "Log In" with its subtitle, labelled fields with a user or lock glyph
+and a password toggle, a black pill button, an "Or continue with" divider over square bordered
+sign-in buttons, and the copyright with the version at the foot. Card, fields and button land on the
+same pixels as the reference at 1440×900.
+
+It comes in two layers:
+
+- **The stylesheet** draws everything that the stock markup can carry: the wash, the card, the bar
+  (the stock wordmark is hidden and the mark and name are pseudo elements of its `div`), the fields,
+  the error box, the button, the sign-in buttons of `com.etendoerp.etendorx` (`SSOLogin`; the
+  white PNG glyphs are swapped for the new UI's SVGs by the `provider=` in each link), the footer.
+- **The script** adds what a stylesheet cannot: real `<label>` elements (pseudo element text is
+  not announced), the glyph boxes, the show password button, the subtitle and the version line; it
+  also puts the new UI's words on the heading, the button and the divider. Its rules hang from
+  `.etskin-login-ready`, a class it sets on `<html>` last. If it fails or a core id is missing, the
+  page keeps the stylesheet's card with the stock heading, placeholders and button text.
+
+The script reads no `OB` global (the page loads none), submits nothing and reads no field value:
+`login.js` keeps doing all of that. It follows the expired password flow, where `login.js` hides the
+user field and shows the new password field: the hidden field's label goes with it, and the
+password label follows the placeholder `login.js` rewrites ("Confirm Password"). The texts are
+English, like the rest of `Login.html`: there is no session language yet to translate them into.
 
 **The login theme is global and fixed.** The page runs before authentication, so there is no client,
 organization, role or user to resolve `ETMSK_Enabled` or `ETMSK_Theme` against, and asking would
-mean a query on an anonymous request. Its tokens are the module defaults, kept in step with the
-`etendoNext` preset by hand so the two pages agree.
+mean a query on an anonymous request. Its tokens are the new UI's own values, under the new UI's
+names (`--sk-login-*`), so the two logins agree.
 
-The brand panel is painted, not populated: the page's own empty `.header` div carries the mark as a
-background, using the same image the boot screen uses. Nothing is inserted into the markup beyond
-the link, and no JavaScript runs.
+Not carried over from the new UI: the button greyed out until both fields have a value (a browser
+autofill does not always fire the events that would enable it again), and the error box below the
+card with its seven second countdown (Classic shows the message inside the card until the next try).
 
-**To withdraw it**: delete `LoginSignInProvider.java` and, if the sheet is no longer wanted,
-`etendo-skin-login.css` with it. The page returns to stock and nothing else in the module refers to
-either. This integration is not approved for production until it has been seen working on a real
+**To withdraw it**: delete `LoginSignInProvider.java` and, if they are no longer wanted,
+`etendo-skin-login.css`, `etendo-skin-login.js` and `images/login/` with it. The page returns to
+stock and nothing else in the module refers to them. This integration is not approved for production until it has been seen working on a real
 instance.
 
 ## Core changes

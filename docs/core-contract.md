@@ -39,7 +39,7 @@ checks in the last column of the tables below.
 | Seam | Where | What it does | If it changes |
 | --- | --- | --- | --- |
 | `org.openbravo.client.kernel.BaseComponentProvider`, `@ComponentProvider.Qualifier`, `getGlobalComponentResources()` | `SkinComponentProvider.java` | Adds `etendo-skin.css` and the six scripts to the global resource bundle, in order. `createStaticResource` puts them in the generated `web/js/gen/<hash>.js`. | Nothing loads: stock Classic, no console warning. Check that `OB.ETSkin` exists after login. |
-| `org.openbravo.erpCommon.security.SignInProvider`, `getLoginPageSignInHTMLCode()` | `LoginSignInProvider.java` | Writes the `<link>` to `etendo-skin-login.css` into the login page. | Stock login page. Check that the stylesheet is requested on `/security/Login`. |
+| `org.openbravo.erpCommon.security.SignInProvider`, `getLoginPageSignInHTMLCode()`; `org.openbravo.erpCommon.utility.OBVersion.getVersionNumber()` | `LoginSignInProvider.java` | Writes the `<link>` to `etendo-skin-login.css` and the `<script id="etskin-login">` for `etendo-skin-login.js` into the login page, with the core version in `data-version`. | Stock login page. Check that both files are requested on `/security/Login`. If only `OBVersion` fails, the footer has no version line (logged as a warning). |
 | `OB.Properties` (kernel, filled from the AD preferences) | `etendo-skin.js:119`, `etendo-skin-nav.js:55` | Reads `ETMSK_Enabled`, `ETMSK_Theme`, `ETMSK_Navigation`. | Skin always on with defaults, or always off. Check with `ETMSK_Enabled = N`. |
 | `OB.Application.menu` (emitted per session by `application-menu.js.ftl`) | `etendo-skin-nav.js:17, 123, 169, 274, 956` | The whole menu tree the side panel is built from. Folder nodes carry only a translated title. | Empty or partial side panel. |
 
@@ -168,6 +168,7 @@ its stock size.
 | Capture `load` listener on `document` for `iframe[name="OBClassicPopup_iframe"]` and for the unnamed iframe whose parent canvas has an `eventproxy` starting `isc_OBClassicWindow_` (a classic report or window in a tab), and on each of their frames' documents | `etendo-skin-form.js:2363, 2398` | The legacy pages of classic process popups (DocAction, Post, Create from Shipment) and classic reports (Trial Balance, General Ledger, Journal Entries) are no longer restyled: stock 2.50 look. Depends on Core naming the popup iframe `OBClassicPopup_iframe`, on SmartClient's `isc_OBClassicWindow_N` canvas id, on the pages linking `Openbravo_ERP_250.css` and staying same-origin. The listener links `etendo-skin-classic.css` (id `etskin-classic`) and adds `etskin-on` to the frame's `<html>`. |
 | Copilot's navigation bar `isc.Button`: `baseStyle === 'navBarButton'` and an `icon` ending in `/AI.png` (`com.etendoerp.copilot`, `copilot_widget_component.js.ftl`) | `etendo-skin-topbar.js:484` | Dressed with `chip(wrapper, 'copilot')`: a round chip that shows `web/images/copilot-toolbar.png`, with its word in the tooltip. | The dark "Copilot" text pill comes back. |
 | `wheel` listener on `document` (not passive) for targets inside `.OBTabBarMain` / `.OBTabBarChild` | `etendo-skin.js:424` | With the stock scroller off, a strip wider than its box no longer scrolls with the wheel or the trackpad; selecting a tab still scrolls it into view. Depends on Core's tab bar class names and on SmartClient keeping the strip's `overflow: hidden` element as the scrolling box. |
+| Login page (`Login.html`, `login.js`): `#layout`, `.left-align`, `h1`, `#frmFormulario`, the inputs `#user`, `#newPass`, `#password` inside `dd`, `#errorMsg`, `#buttonOK`, `#sign-in`, `.footer`; `login.js` hiding a field with an inline `display: none` and rewriting `#password`'s `placeholder` to "Confirm Password" for an expired password (`MutationObserver` on `placeholder`) | `etendo-skin-login.js`, `etendo-skin-login.css` | The script stops at the first missing id and the page keeps the CSS-only card: stock heading, placeholders and button text, no labels or password toggle. A renamed placeholder leaves a stale label. |
 | `localStorage`: `etskin.fields.v1.*`, `etskin.columns.v1.*`, `etskin.nav.collapsed` | form, nav | Choices per user, role and tab; lost when storage is cleared (ETP-5940). |
 
 ## CSS: SmartClient class names matched
@@ -239,6 +240,11 @@ tr -d '\r' < web/com.etendo.modern.skin/css/etendo-skin.css | grep -oE '\.OB[A-Z
 - Modules that add toolbar buttons go through `OB.ToolbarRegistry`: they keep their place on the
   strip while there is room and spill into the overflow menu after that (`etendo-skin-toolbar.js`,
   `arrange`).
+- `com.etendoerp.etendorx` (`SSOLogin`) writes the sign-in providers into the same `#sign-in`
+  container as the login sheet. `etendo-skin-login.css` restyles its `.sso-divider`,
+  `.sso-icon-button` (by the `provider=` in each `href`, swapping the white PNG glyphs for the new
+  UI's SVGs) and `.sso-login-button`; the script renames the divider to "Or continue with". If
+  those classes or providers change, the buttons fall back to that module's own inline style.
 - Modules that add top bar components after `OB.Layout.initialize` are dressed by the
   `OB.NavBar.addMembers` hook.
 

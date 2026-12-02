@@ -16,7 +16,8 @@ setup and the workflow. The backlog is the Jira epic ETP-5915.
 - **ES5 only** in `web/**/*.js`. The file is concatenated into the global bundle and minified with
   JSMin; one syntax error takes the whole application down.
 - Every application CSS rule is scoped under `.etskin-on` (the boot screen and the login page are
-  the documented exceptions). Every script stands down unless `OB.ETSkin` exists.
+  the documented exceptions). Every application script stands down unless `OB.ETSkin` exists;
+  `etendo-skin-login.js` runs on the login page only, where there is no `OB`.
 - Do not hide stock toolbar icons with prefix matches: list them by name.
 - No parentheses inside `url()` in the CSS.
 - No changes to Etendo Core files. If a task seems to need one, stop and say so.

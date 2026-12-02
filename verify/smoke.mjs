@@ -13,7 +13,8 @@
  * renamed SmartClient class, a hook that is no longer called - before a release or after a Core
  * upgrade. It runs in about a minute and touches one field of one record, which it puts back.
  *
- *   1. Login: the login page links the skin's sheet (the Java SignInProvider hook); after logging in
+ *   1. Login: the login page links the skin's sheet and its script has dressed the card (the Java
+ *      SignInProvider hook, the login.js ids it keys on); after logging in
  *      the skin is on (<html class="etskin-on">, OB.ETSkin with its tokens), and no script error is
  *      thrown while the application loads.
  *   2. The side navigation is built and its search opens Sales Order.
@@ -66,12 +67,17 @@ async function login(browser, user, password) {
   });
   await page.goto(`${BASE}/security/Login`, { waitUntil: 'domcontentloaded' });
   const loginSheet = await page.evaluate('!!document.querySelector(\'link[href*="etendo-skin-login.css"]\')');
+  // The script dresses the card on DOMContentLoaded and marks <html> last, so the mark means every
+  // id it keys on was still there.
+  const loginCard = await page.waitForFunction(
+    "document.documentElement.className.indexOf('etskin-login-ready') !== -1 && !!document.querySelector('label[for=\"password\"]')",
+    null, { timeout: 10000 }).then(() => true, () => false);
   await page.fill('#user', user);
   await page.fill('#password', password);
   await page.click('#buttonOK');
   await page.waitForFunction('!!window.OB && !!OB.MainView', null, { timeout: 120000 });
   await page.waitForTimeout(4000);
-  return { page, errors, loginSheet };
+  return { page, errors, loginSheet, loginCard };
 }
 
 // The standard view of the selected tab: its top-level OBStandardView.
@@ -83,9 +89,11 @@ const VIEW = `(function () {
 const browser = await chromium.launch({ channel: arg('channel', undefined) });
 try {
   console.log('\n[LOGIN] The skin is on');
-  const { page, errors, loginSheet } = await login(browser, USER, PASSWORD);
+  const { page, errors, loginSheet, loginCard } = await login(browser, USER, PASSWORD);
   check('the login page links the skin sheet', loginSheet,
     loginSheet ? 'etendo-skin-login.css' : 'missing: LoginSignInProvider no longer reaches the page');
+  check('the login script dressed the card', loginCard,
+    loginCard ? 'labels and etskin-login-ready' : 'missing: etendo-skin-login.js did not run or a Login.html id moved');
   const on = JSON.parse(await page.evaluate(`JSON.stringify({
     root: document.documentElement.className.indexOf('etskin-on') !== -1,
     skin: !!(window.OB && OB.ETSkin && OB.ETSkin.tokens && OB.ETSkin.density)

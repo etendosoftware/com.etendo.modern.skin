@@ -1,0 +1,144 @@
+/*
+ *************************************************************************
+ * Copyright (C) 2026 Futit Services S.L.
+ * Licensed under the Openbravo Public License version 1.1.
+ * You may obtain a copy of the License at
+ * http://www.openbravo.com/legal/license.html
+ ************************************************************************
+ */
+
+/*
+ * Etendo Modern Skin - login page.
+ *
+ * Put on the login page by LoginSignInProvider next to etendo-skin-login.css, and nowhere else: it
+ * is not in the kernel bundle (SkinComponentProvider does not list it) and it reads no OB global,
+ * because the login page loads none. It adds what the new UI's login has and a stylesheet cannot
+ * draw: real <label> elements over the fields (pseudo element text is not announced), a glyph box
+ * per field, the show password toggle, the subtitle, and the version line in the footer. It also
+ * puts the new UI's words on the heading, the button and the sign-in divider.
+ *
+ * Everything it does is additive and keyed on ids login.js already depends on, so a core change
+ * that breaks it leaves the page as the stylesheet alone draws it. It submits nothing, reads no
+ * field value and sends no request; login.js keeps doing all of that.
+ *
+ * The texts are English, as the rest of Login.html is: the page runs before there is a session, so
+ * there is no language to translate them into.
+ */
+(function () {
+  var TEXT = {
+    title: 'Log In',
+    subtitle: 'Enter your username and password to continue.',
+    submit: 'Log In',
+    divider: 'Or continue with',
+    version: 'Version: ',
+    show: 'Show password',
+    hide: 'Hide password'
+  };
+
+  // The user field's placeholder is "User Name"; the new UI's label is "Username". The password
+  // fields take their label from the placeholder, which login.js rewrites to "Confirm Password"
+  // when an expired password has to be replaced.
+  function labelText(input) {
+    return input.id === 'user' ? 'Username' : input.getAttribute('placeholder') || '';
+  }
+
+  function el(tag, className) {
+    var node = document.createElement(tag);
+    node.className = className;
+    return node;
+  }
+
+  function dressField(input) {
+    var field = el('span', 'etskin-login-field');
+    var icon = el('span', 'etskin-login-icon' + (input.type === 'password' ? ' etskin-login-icon-lock' : ''));
+    var label = el('label', 'etskin-login-label');
+    var reveal;
+
+    label.htmlFor = input.id;
+    label.appendChild(document.createTextNode(labelText(input)));
+    input.setAttribute('aria-required', 'true');
+    icon.setAttribute('aria-hidden', 'true');
+
+    input.parentNode.insertBefore(label, input);
+    input.parentNode.insertBefore(field, input);
+    field.appendChild(icon);
+    field.appendChild(input);
+
+    if (input.type === 'password') {
+      // Out of the tab order, as in the new UI: Tab goes from the field to the button.
+      reveal = el('button', 'etskin-login-reveal');
+      reveal.type = 'button';
+      reveal.tabIndex = -1;
+      reveal.setAttribute('aria-pressed', 'false');
+      reveal.setAttribute('aria-label', TEXT.show);
+      reveal.addEventListener('click', function () {
+        var shown = input.type === 'password';
+        input.type = shown ? 'text' : 'password';
+        reveal.setAttribute('aria-pressed', shown ? 'true' : 'false');
+        reveal.setAttribute('aria-label', shown ? TEXT.hide : TEXT.show);
+        input.focus();
+      });
+      field.appendChild(reveal);
+    }
+
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        label.firstChild.nodeValue = labelText(input);
+      }).observe(input, { attributes: true, attributeFilter: ['placeholder'] });
+    }
+  }
+
+  function setText(node, text) {
+    if (node) {
+      node.textContent = text;
+    }
+  }
+
+  function dress() {
+    var heading = document.querySelector('#layout h1');
+    var subtitle;
+    var footer = document.querySelector('#layout .footer');
+    var marker = document.getElementById('etskin-login');
+    var version = marker && marker.getAttribute('data-version');
+    var line;
+    var ids = ['user', 'newPass', 'password'];
+    var i;
+    var input;
+
+    if (!document.getElementById('frmFormulario')) {
+      return;
+    }
+
+    for (i = 0; i < ids.length; i++) {
+      input = document.getElementById(ids[i]);
+      if (input) {
+        dressField(input);
+      }
+    }
+
+    if (heading) {
+      setText(heading, TEXT.title);
+      subtitle = el('p', 'etskin-login-subtitle');
+      subtitle.appendChild(document.createTextNode(TEXT.subtitle));
+      heading.parentNode.insertBefore(subtitle, heading.nextSibling);
+    }
+
+    setText(document.getElementById('buttonOK'), TEXT.submit);
+    setText(document.querySelector('#sign-in .sso-divider span'), TEXT.divider);
+
+    if (footer && version) {
+      line = el('p', 'etskin-login-version');
+      line.appendChild(document.createTextNode(TEXT.version + version));
+      footer.appendChild(line);
+    }
+
+    document.documentElement.className += ' etskin-login-ready';
+  }
+
+  // This script sits in #sign-in, before the footer and possibly before another provider's markup.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', dress);
+  } else {
+    dress();
+  }
+}());
