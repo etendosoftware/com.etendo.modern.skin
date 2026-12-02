@@ -598,6 +598,80 @@
     warn.showMessage.etskinDressed = true;
   }
 
+  /*
+   * The windows the grid's column menu opens (ETP-6556): Configure Sort (isc.MultiSortDialog) and
+   * the Formula and Summary editors (a plain isc.Window around a FormulaBuilder or SummaryBuilder,
+   * built by Canvas.editFormulaField / editSummaryField with the grid's formulaEditorProperties /
+   * summaryEditorProperties). They are raw SmartClient: the generic window, header and body styles,
+   * bevelled IButtons, image edges. Each is given the skin's own names (etskin-editor*) so the
+   * stylesheet can draw them as the dialogs are drawn without touching any other isc.Window, the
+   * head of the dialogs (48px, a round close X 8px in), and the skin's pill buttons (OBFormButton,
+   * the first action filled and the rest outlined).
+   */
+  function editorWindow(extra) {
+    return isc.addProperties({
+      styleName: 'etskin-editor',
+      headerStyle: 'etskin-editorHeader',
+      bodyStyle: 'etskin-editorBody',
+      showEdges: false,
+      showShadow: false,
+      showHeaderBackground: false,
+      showHeaderIcon: false,
+      headerDefaults: isc.addProperties({}, isc.Window.getInstanceProperty('headerDefaults'), {
+        height: DIALOG.head,
+        layoutLeftMargin: 12,
+        layoutRightMargin: (DIALOG.head - DIALOG.close) / 2 - 1
+      }),
+      closeButtonDefaults: isc.addProperties({}, isc.Window.getInstanceProperty('closeButtonDefaults'), {
+        width: DIALOG.close,
+        height: DIALOG.close
+      })
+    }, extra);
+  }
+
+  function pill(secondary, extra) {
+    return isc.addProperties({
+      _constructor: 'OBFormButton',
+      baseStyle: secondary ? 'OBFormButtonSecondary' : 'OBFormButton',
+      height: DIALOG.button,
+      autoFit: true
+    }, extra);
+  }
+
+  function dressFieldEditors() {
+    var builders = ['FormulaBuilder', 'SummaryBuilder'];
+    var i;
+
+    if (!isc.Window || !isc.Window.getInstanceProperty) {
+      return;
+    }
+
+    addProperties('OBViewGrid', {
+      formulaEditorProperties: editorWindow({ width: 480, bodyDefaults: { layoutMargin: 20 } }),
+      summaryEditorProperties: editorWindow({ width: 480, bodyDefaults: { layoutMargin: 20 } })
+    });
+
+    for (i = 0; i < builders.length; i++) {
+      changeDefaults(builders[i], 'buttonLayoutDefaults', { height: DIALOG.button, membersMargin: DIALOG.gap });
+      changeDefaults(builders[i], 'saveButtonDefaults', pill(false));
+      changeDefaults(builders[i], 'saveAddAnotherButtonDefaults', pill(true, { extraSpace: 0 }));
+      changeDefaults(builders[i], 'testButtonDefaults', pill(true, { extraSpace: 0 }));
+      changeDefaults(builders[i], 'cancelButtonDefaults', pill(true, { extraSpace: 0 }));
+    }
+
+    addProperties('MultiSortDialog', editorWindow({ width: 560, height: 320 }));
+    changeDefaults('MultiSortDialog', 'mainLayoutDefaults', { layoutMargin: 20, membersMargin: 12 });
+    changeDefaults('MultiSortDialog', 'bottomLayoutDefaults', { height: DIALOG.button, membersMargin: DIALOG.gap });
+    changeDefaults('MultiSortDialog', 'applyButtonDefaults', pill(false));
+    changeDefaults('MultiSortDialog', 'cancelButtonDefaults', pill(true));
+    changeDefaults('MultiSortPanel', 'topLayoutDefaults', { height: 32, membersMargin: DIALOG.gap, extraSpace: 12 });
+    changeDefaults('MultiSortPanel', 'addLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'deleteLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'copyLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'levelUpButtonDefaults', { height: 32, width: 32 });
+    changeDefaults('MultiSortPanel', 'levelDownButtonDefaults', { height: 32, width: 32 });
+  }
+
   function applySmartClient(tokens) {
     var density = DENSITIES[tokens.density];
     var i;
@@ -619,7 +693,10 @@
 
     addProperties('OBViewGrid', {
       cellHeight: density.cellHeight,
-      recordComponentHeight: density.cellHeight - 7
+      recordComponentHeight: density.cellHeight - 7,
+      // The column menu button: 24px instead of the stock 17, room for the 14px chevron the
+      // stylesheet draws (ETP-6556).
+      headerMenuButtonWidth: 24
     });
 
     // SmartClient 10 has no marker for today. getDateStyle is its documented seam for a date's
@@ -674,8 +751,21 @@
     changeDefaults('OBGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
     changeDefaults('OBTreeGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
 
+    // Every plain SmartClient menu - the grid's column menu and its submenus, a row's context menu -
+    // takes the toolbar menus' card (etendo-skin.css, toolbar menus) instead of the stock grey panel
+    // with its gradient gutter and image shadow (ETP-6556). Subclasses that name their own body
+    // (Core's application and personalization menus) keep it.
+    addProperties('Menu', {
+      styleName: 'etskin-menu',
+      bodyStyleName: 'etskin-menuBody',
+      iconBodyStyleName: 'etskin-menuBody',
+      showShadow: false,
+      cellHeight: 32
+    });
+
     try {
       dressDialogs();
+      dressFieldEditors();
     } catch (e) {
       if (typeof console !== 'undefined' && console.warn) {
         console.warn('Etendo Modern Skin could not dress the dialogs', e);

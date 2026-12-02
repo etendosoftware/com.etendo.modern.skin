@@ -658,6 +658,28 @@ Not carried over from the new UI: the head without a title, the message as a 21.
 the action on the right of the cancel (Classic keeps OK and Yes first, which is also where its
 keyboard focus starts).
 
+### The grid's column menu and its editors
+
+The menu the grid header's button opens (Sort, Configure Sort, Columns, Group by, Freeze, Add
+Formula / Summary Field, Set Summary Function) and the windows it opens are raw SmartClient: a grey
+panel with a gradient gutter, bevelled buttons, PNG icons and image edges (ETP-6556).
+
+- **The button** on the header is 24px wide (`headerMenuButtonWidth`) and draws a 14px chevron in the
+  ink on the header's own colour, filled lightly under the pointer.
+- **Every plain `isc.Menu`** takes the toolbar menus' card (`etskin-menu`, `etskin-menuBody`, 32px
+  rows, no image shadow): the column menu, its Columns and Set Summary Function submenus, and a
+  row's context menu. Separators are a hairline; the icons (sort, columns, group, freeze, formula,
+  the check and the submenu arrow) are SVG masks in the chip ink. Menus that name their own body
+  (Core's application and personalization menus) are not touched.
+- **Configure Sort, the Formula Editor and the Summary Editor** are named `etskin-editor*`
+  (`formulaEditorProperties` / `summaryEditorProperties` on `OBViewGrid`, the `MultiSortDialog`
+  class) and drawn as the dialogs: a white card with a 48px head and a round close X, the inner
+  grids with the window grid's header and ruled cells in a framed box, the fields as the form's
+  (fill, 2px rule, violet on focus), the sample as an outlined box, and every button an
+  `OBFormButton` pill (the action filled, the rest outlined). The help, filter and level icons are
+  SVG masks. Without the image edges these windows no longer ask for the missing
+  `Window/window_*.gif`.
+
 ### Classic process popups and classic reports
 
 The buttons backed by a classic `AD_Process` (Book / Complete, Reactivate, Void on orders; Post and
