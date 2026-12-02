@@ -1233,23 +1233,32 @@
    * Widget closes Admin Others and the other way round, through Core's own destroy, which resets
    * the label.
    */
+  // Under its label, right edges aligned: anything else in the row (the admin mode box) sits to
+  // the label's right, so the popover is beside it, never over it.
   function placeDialogs(myob) {
-    var row = myob.leftColumnLayout;
     var dialogs = myob.etskinDialogs || [];
     var base = myob.getPageRect();
-    var members = row ? row.getMembers() : [];
-    var bottom = base[1];
     var i, rect;
-    // The lowest visible member, not the row: the row takes a new member's height a beat later.
-    for (i = 0; i < members.length; i++) {
-      if (members[i].isVisible()) {
-        bottom = Math.max(bottom, members[i].getPageTop() + members[i].getVisibleHeight());
-      }
-    }
     for (i = 0; i < dialogs.length; i++) {
       rect = dialogs[i].etskinLabel.getPageRect();
-      dialogs[i].moveTo(Math.max(8, rect[0] + rect[2] - DIALOG_WIDTH - base[0]), bottom - base[1] + 6);
+      dialogs[i].moveTo(Math.max(8, rect[0] + rect[2] - DIALOG_WIDTH - base[0]), rect[1] + rect[3] - base[1] + 6);
     }
+  }
+
+  // The row moves its labels whenever Core shows or hides one (admin mode in and out); the open
+  // popover follows its label, once the row has laid itself out.
+  function followRow(column, myob) {
+    if (column.etskinFollows) {
+      return;
+    }
+    column.etskinFollows = true;
+    myob.observe(column, 'layoutChildren', function () {
+      isc.Timer.setTimeout(function () {
+        if (!myob.destroyed) {
+          placeDialogs(myob);
+        }
+      }, 0);
+    });
   }
 
   function floatDialogs(cell, myob) {
@@ -1368,6 +1377,7 @@
     column.setHeight(1);
     column.setOverflow('visible');
     dressPublishDialog(column, myob);
+    followRow(column, myob);
     members = [column.refreshLayout, column.addWidgetLayout, column.adminOtherMyOBLayout];
     for (i = 0; i < members.length; i++) {
       floatDialogs(members[i], myob);
