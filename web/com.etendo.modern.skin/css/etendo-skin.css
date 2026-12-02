@@ -2020,6 +2020,46 @@
   background-color: var(--sk-surface);
 }
 
+/* Their buttons and the admin mode box's Publish / Cancel: the popups' pills (ETP-6556). */
+.etskin-on .etskin-home-dialog [class^="OBFormButton"] {
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+}
+
+/* The admin mode box's text; Core writes the warning in inline red. */
+.etskin-on .etskin-home-dialog p {
+  padding-inline: 12px !important;
+  font-family: var(--sk-font);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-home-dialog p[style*="color:red"] {
+  color: var(--sk-danger) !important;
+}
+
 /*
  * Section headings become the same micro label used by the grid headers. Stock underlines them
  * with 3px of the Etendo navy, which is heavier than any rule elsewhere in the application and
@@ -5806,6 +5846,11 @@
 
 .etskin-on div[eventproxy$="_headerMenuButton"]:hover {
   background-color: color-mix(in srgb, var(--sk-shade) 8%, transparent);
+}
+
+/* The button also carries its own icon, a 9x6 triangle drawn over the chevron: only the chevron stays. */
+.etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/ListGrid/sort_descending.png"] {
+  visibility: hidden;
 }
 
 .etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/gridHeaderMenuButton.png"] {
