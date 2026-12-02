@@ -5573,6 +5573,9 @@
 .etskin-on div[eventproxy="isc_globalWarn"] .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
   border-bottom: 0 none;
   border-radius: 12px 12px 0 0;
+  /* At fractional zoom (1.5) the head and the body meet on half a pixel and the mask showed through
+     as a line; the head ends in white, so a white pixel below it closes the seam. */
+  box-shadow: 0 1px 0 0 var(--sk-surface);
   background-image: linear-gradient(var(--sk-dialog-warn), var(--sk-surface));
 }
 

@@ -642,7 +642,9 @@ messages: some 70 calls in Core) all show one shared dialog, `isc.Dialog.Warn`, 
   `confirm.png`, `say.png`, `error.png`...), so it needs no hook. The title ("Confirm", "Delete
   Record", "Note") stays, at 15px semibold, because it is the only thing that tells a question from
   a notice.
-- **The icon and the close X redrawn as SVG masks** in the tone's ink (the PNGs were blurry).
+- **The icon and the close X redrawn as SVG masks** in the tone's ink (the PNGs were blurry). The X
+  is a 32px round button, 8px from the head's top and right edges (the stock one was 24×20 and
+  flush right).
 - **The message at 15px**, and the buttons as 36px pills sharing the width: the first (OK, Yes)
   filled, the rest outlined.
 

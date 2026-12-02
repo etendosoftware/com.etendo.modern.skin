@@ -512,7 +512,7 @@
    * keeps the filled pill; the rest take the outline (OBFormButtonSecondary, as in the process
    * windows).
    */
-  var DIALOG = { width: 440, head: 48, margin: 24, gap: 8, button: 36, icon: 24 };
+  var DIALOG = { width: 440, head: 48, close: 32, margin: 24, gap: 8, button: 36, icon: 24 };
 
   function sizeDialogButtons(dialog) {
     var toolbar = dialog && dialog.toolbar;
@@ -560,8 +560,16 @@
           layoutRightMargin: 0,
           layoutBottomMargin: 0
         }),
+        // The close X is a square in the head, as far from its right edge as from its top: the
+        // stock one is 24x20 and flush right.
         headerDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('headerDefaults'), {
-          height: DIALOG.head
+          height: DIALOG.head,
+          // Less the card's 1px border, which SmartClient does not count in the width.
+          layoutRightMargin: (DIALOG.head - DIALOG.close) / 2 - 1
+        }),
+        closeButtonDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('closeButtonDefaults'), {
+          width: DIALOG.close,
+          height: DIALOG.close
         }),
         messageStackDefaults: {
           height: 1,

@@ -137,7 +137,7 @@ called on that path.
 | `OBFormButton` | `height` | `:507` |
 | `OBCalendar` | `getDateStyle` (a method: SmartClient's documented per-date style seam, which Core leaves returning `null`). Returns `etskin-cal-today` for today's cells in the day and week views; the month view never calls it. | `:468` |
 | `OBGrid`, `OBTreeGrid` | `filterEditorDefaults.height` (`changeDefaults`) | `:513` |
-| `isc.Dialog.Warn` (the plain object, before its first use) | `width: 440`, `showHeaderIcon`, `showEdges`, `showHeaderBackground: false`, `headerDefaults.height: 48`, `bodyDefaults` margins 0, `messageStackDefaults`, `messageIconDefaults` 24px, `messageLabelProperties.width`, `toolbarProperties` (ETP-6556). If it is already an instance, only the `showMessage` wrapper is applied. The stylesheet scopes its rules to `eventproxy` `isc_globalWarn` and reads the tone from the stock icon (`Dialog/<name>.png`). | `:538` |
+| `isc.Dialog.Warn` (the plain object, before its first use) | `width: 440`, `showHeaderIcon`, `showEdges`, `showHeaderBackground: false`, `headerDefaults` (height 48, `layoutRightMargin` so the close X sits 8px from the top and the right), `closeButtonDefaults` (32×32), `bodyDefaults` margins 0, `messageStackDefaults`, `messageIconDefaults` 24px, `messageLabelProperties.width`, `toolbarProperties` (ETP-6556). If it is already an instance, only the `showMessage` wrapper is applied. The stylesheet scopes its rules to `eventproxy` `isc_globalWarn` and reads the tone from the stock icon (`Dialog/<name>.png`). | `:538` |
 
 A renamed class is skipped silently (`addProperties` checks `isc[className]`): the field or row keeps
 its stock size.
