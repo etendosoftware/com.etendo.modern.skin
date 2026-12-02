@@ -123,4 +123,10 @@ The repository follows the Etendo Git Police rules, checked on every pull reques
   ```
 - The browser checks (the design findings F1-F13 measured on a running instance, and the side
   navigation) are in [verify/README.md](verify/README.md).
+- Before a release, and after upgrading Core, run the smoke test against a test instance with the
+  skin deployed (it edits one field of a Sales Order and restores it):
+
+  ```bash
+  node verify/smoke.mjs --playwright <path to playwright> --channel chrome
+  ```
 - Fill in the PR template: before/after screenshots, the `ETMSK_Theme` value and the navigation mode used.
