@@ -9,9 +9,10 @@ The visual reference is the new Etendo UI (WorkspaceUI, `workspace-ui` on `main`
 ETP-6245. Etendo GO was the earlier reference, and several measurements below still come from it;
 where they do, the text says so.
 
-> **Status:** in use on Etendo Classic 26.2.10 with Core as a JAR. This package is the module at
-> commit `332c223` of its repository: the source, its dictionary rows and its web resources. See
-> [Installing](#installing).
+> **Users and consultants:** installation, the preferences, a customer palette and the Fields /
+> Columns menu are documented in the wiki:
+> [Etendo Modern Skin](https://docs.etendo.software/user-guide/etendo-classic/optional-features/supported-modules/etendo-modern-skin/).
+> This README is for developers. The module is in use on Etendo Classic 26.2.10.
 
 > **Contributing:** see [DEVELOPMENT.md](DEVELOPMENT.md) for the local setup, the edit/build loop and
 > the Git conventions. The backlog is the Jira epic ETP-5915.
@@ -767,10 +768,11 @@ the deployed webapp), then `update.database`, `smartbuild` and a restart: the ap
 the stock skin, and the module's rows leave the database with it.
 
 **The words.** Every word the shell shows is a dictionary message: core's own label where core has
-one, otherwise one of this module's `ETMSK_L_*` messages (the side navigation's groups and
-categories, the toolbar, the grid's record count and the Fields / Columns menu). The module ships
-them in English only. Core's words come translated with core's translation modules; the
-`ETMSK_L_*` ones need a translation module of their own (`com.etendo.modern.skin.es_es` for
+one, otherwise one of this module's `ETMSK_L_*` messages (the toolbar's Actions menu, the grid's
+record count, the Fields / Columns menu and its notices). The module ships them in English only.
+Core's words come translated with core's translation modules; the `ETMSK_L_*` ones need a
+translation module of their own
+([`com.etendo.modern.skin.es_es`](https://github.com/etendosoftware/com.etendo.modern.skin.es_es) for
 Spanish), and until one is installed they read in English. A missing message falls back to the
 English written beside it in the code.
 
