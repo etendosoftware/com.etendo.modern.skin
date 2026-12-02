@@ -2428,6 +2428,20 @@
   margin-inline: 2px 6px !important;
 }
 
+/*
+ * The arrow's cell has no width of its own, so in a column wider than the one the filter was built
+ * for (a resized or saved layout) the table gave it a share of the extra room and the arrow sat in
+ * the middle of it, well inside the box (ETP-6556). The cell keeps the arrow's 28px and the input
+ * takes the rest, so the arrow ends 7px from the edge at any width, as in the other filters.
+ */
+.etskin-on .OBGridFilterBase td[class^="OBFormFieldSelectPickerIcon"] {
+  width: 28px;
+}
+
+.etskin-on .OBGridFilterBase span > table [class^="OBFormFieldSelectInput"] {
+  width: 100% !important;
+}
+
 .etskin-on .OBGridFilterBase span > table td.OBFormField img {
   margin-block: 0 !important;
   margin-inline: 2px 6px !important;
@@ -5440,6 +5454,15 @@
 .etskin-on span[style*="/DynamicForm/"][style*="checked"] {
   min-width: 14px !important;
   min-height: 14px !important;
+}
+
+/*
+ * In the grid's select column SmartClient clips the cell to its width less the padding (15px in the
+ * 35px column) and the box above, 14px from 2px in, lost its right edge to it (ETP-6556). The clip
+ * is only for text; a cell that holds a checkbox shows it whole.
+ */
+.etskin-on div[cellclipdiv]:has(> nobr > span[style*="/DynamicForm/"][style*="checked"]) {
+  overflow: visible !important;
 }
 
 /*
