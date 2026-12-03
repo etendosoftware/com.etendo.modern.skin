@@ -108,7 +108,9 @@ regression only when it fails with the skin and passes without it **repeatedly**
 
 ## Re-running
 
-Two scripts used for these runs (kept outside the repositories):
+Two scripts used for these runs, in `verify/selenium/` (local paths: the suite in
+`~/Dev/Work/etendo_selenium_tests`, Tomcat 8.5 in `~/Downloads`, database `etendo_26`; adjust them).
+The raw results of 2026-12-03 are in `verify/selenium/results-2026-12-03.tsv`.
 
 - `run.sh <N|Y> <package> <TestClass>...` sets `ETMSK_Enabled`, runs each class alone, closes the
   browsers the suite leaves open, and appends one line per test to `results.tsv`.
