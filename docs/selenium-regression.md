@@ -3,7 +3,7 @@
 ETP-6564. The goal is a guarantee that whatever works in Etendo Classic keeps working with
 `com.etendo.modern.skin` on, using the existing Classic Selenium suite instead of writing a new one.
 
-Status: in progress. Last update: 2026-12-03.
+Status: smoke suites at parity, see [Re-run after all the fixes](#re-run-after-all-the-fixes). Last update: 2026-12-03.
 
 ## Approach
 
@@ -106,6 +106,25 @@ Several tests fail now and then in both modes with *element not interactable* or
 there yet: Chrome 158 with Selenium 3.141 is not the combination CI runs. A test counts as a skin
 regression only when it fails with the skin and passes without it **repeatedly**.
 
+### Re-run after all the fixes
+
+Every test that failed with the skin at least once, each mode from a reset database
+(2026-12-03, 15:00-16:00).
+
+| Test | Without skin | With skin |
+| --- | --- | --- |
+| `SALaOrderToInvoiceTest` | Pass | Pass |
+| `PROeOrderToLandedCostTest` | Pass | Pass |
+| `ADMaSetupUserAndRoleTest` | Pass | Pass |
+| `ADMbSetupProductTest` | Pass | Pass |
+| `FINbInvoiceToPaymentTest` | Pass | Pass |
+| `FINcFinancialAccountAddTransactionTest` | Pass | Pass |
+| `FINeManualReconciliationTest` | Pass | Pass |
+
+With the six suite changes and the four skin fixes, no smoke test fails with the skin that passes
+without it. What still fails, fails in both modes: `SALb`, `SALc`, `FINd` (the suite or the
+environment) and `ADMc` (an Etendo GO sequence missing in the local install).
+
 ## Re-running
 
 Two scripts used for these runs, in `verify/selenium/` (local paths: the suite in
@@ -141,35 +160,29 @@ different answer than in Classic.
 | 2 | The record count read from the edit-link column's filter cell, a column the skin does not build (`editGrid: false`) | The count is computed as `OBViewGrid.updateRowCountDisplay` computes it (`OBGrid.getRowCount`) |
 | 3 | Open, edit, save and cancel through the edit-link column's buttons, and edit-mode checks through their visibility | When the grid has no edit-link column, the same core calls the buttons make (`editRecord`, `startEditing`, `endEditing`, `cancelEditing`) and `getEditRow()` for the checks (`OBGrid`) |
 | 4 | Process buttons read and clicked on the toolbar, where the skin no longer draws them | A button that exists but is not drawn is read from its title and run with `action()`, as the Actions menu runs it (`Button.getText`, `Button.click`) |
+| 5 | List items found by walking the drawn rows of an open list, one index at a time with a fixed wait; a list draws only the rows it can show and the skin's rows are taller, so `ADMa`, `ADMb` and once `SALa` failed now and then | The index is found in the list's data (`getCellValue`, as drawn), then that row is scrolled into view and clicked; the old walk stays as a fallback (`ListItem.selectItem(String)`) |
+| 6 | The text of a process button as the stock strip draws it: **upper case**, by the toolbar stylesheet | Change 4 returns the title in upper case too. Without it the suite pressed *Unschedule* and *Reschedule* on *Process Request* with the skin, which it never does in Classic (see below), started background processes and slowed every test after it |
 
-Each change keeps the old behaviour when the grid or the button is the stock one, and `SALa` still
-passes without the skin.
+Each change keeps the old behaviour when the grid, list or button is the stock one; every test that
+passes without the skin still does.
+
+Found on the way, not fixed: `ProcessRequestTab.unscheduleProcess()` and `rescheduleProcess()`
+compare the button text with `"Unschedule Process"` / `"Reschedule Process"`, but WebDriver reads
+the stock button in upper case, so in Classic they never press the button and the
+`assert...Succeeded` that follows never runs. That assertion is wrong as well:
+`ProcessRequest.assertProcessRescheduleSucceeded` checks the *Unschedule* popup
+(`ProcessRequest.java:128`).
 
 ## Pending
 
 - [x] `TestProcurementSuite`: without and with the skin.
 - [x] `TestMasterDataSuite`, `TestFinancialSuite`: without and with the skin.
-- [ ] Lists that fail now and then only with the skin: *User/Contact* (`ADMa`) and *Warehouse* of
-      *Physical Inventory* (`ADMb`), and once the Business Partner selector (`SALa`). The suite's
-      `ListItem.selectItem(String)` walks the rows of the open list in the DOM, one index at a time,
-      scrolling each into view (`scrollRecordIntoView`) with a fixed 900 ms wait; `ADMa` failed at
-      row 20, which was not drawn yet. A list draws only the rows it can show, and the skin's rows
-      are taller, so more of them need a scroll and a redraw. Likely fix in the suite: find the
-      index from the list's data instead of its DOM, then scroll and wait until that row is drawn.
-- [ ] Re-run every test that failed with the skin, from a reset database, and on Linux with Firefox.
-- [ ] `PROeOrderToLandedCostTest` with the skin. First run: the goods receipt line created by
-      *Create Lines From* had no storage bin (expected `spain111`); it did not happen again. Second
-      run: after *Reschedule Process* on the *Costing Background process* request,
-      `rescheduleProcess()` is called a second time and returns true with the skin, so the test
-      enters `assertProcessRescheduleSucceeded`, which waits for the *Unschedule* popup
-      (`ProcessRequest.java:128`, a suite bug that the stock run never reaches). The button state
-      before and after the click is the same in both modes when driven from JavaScript; the
-      difference is in how the second call sees the button after a real WebDriver click on the
-      stock strip versus `action()` on a button off the strip. To investigate.
-- [ ] `SALb` and `SALc`: check whether they pass on Linux with Firefox, as in CI (ask the suite's
-      maintainers). They fail the same way without the skin, so they do not block the skin.
-- [ ] The Business Partner selector once failed to click its first row with the skin
-      (*element not interactable*) and passed on the next run. Watch for it.
+- [x] Lists that failed now and then only with the skin: suite change 5.
+- [x] `PROeOrderToLandedCostTest` and the slow logins after it with the skin: suite change 6.
+- [x] Re-run every test that failed with the skin, from a reset database.
+- [ ] Run the four smoke suites whole, as CI does (`TestSalesSuite` and so on), in both modes.
+- [ ] `SALb`, `SALc`, `FINd`: check on Linux with Firefox, as in CI (ask the suite's maintainers).
+      They fail the same way without the skin, so they do not block it.
 - [ ] GUI suites (Grid, Form, StandardView, MainTabSet, NavigationBar): differences are expected
       where the skin changes the screen on purpose; classify each one.
 - [ ] A parity check of what the user can reach: toolbar buttons, Actions entries and menu entries,
