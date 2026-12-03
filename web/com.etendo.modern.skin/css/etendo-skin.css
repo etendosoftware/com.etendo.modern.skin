@@ -185,6 +185,13 @@
   --sk-status-done: #008000;
   --sk-status-warn: #ffcc00;
   --sk-status-bad: #dc143c;
+  /* Dialog tones (ETP-6556): the new UI's ConfirmModal wash is #ffeb99; the others follow it. */
+  --sk-dialog-warn: #ffeb99;
+  --sk-dialog-warn-ink: #a16207;
+  --sk-dialog-info: var(--sk-ink-soft);
+  --sk-dialog-info-ink: var(--sk-go-ink);
+  --sk-dialog-error: #fde2e8;
+  --sk-dialog-error-ink: var(--sk-status-bad);
 
   --sk-radius: 8px;
   --sk-font: "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -2013,6 +2020,46 @@
   background-color: var(--sk-surface);
 }
 
+/* Their buttons and the admin mode box's Publish / Cancel: the popups' pills (ETP-6556). */
+.etskin-on .etskin-home-dialog [class^="OBFormButton"] {
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+}
+
+/* The admin mode box's text; Core writes the warning in inline red. */
+.etskin-on .etskin-home-dialog p {
+  padding-inline: 12px !important;
+  font-family: var(--sk-font);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-home-dialog p[style*="color:red"] {
+  color: var(--sk-danger) !important;
+}
+
 /*
  * Section headings become the same micro label used by the grid headers. Stock underlines them
  * with 3px of the Etendo navy, which is heavier than any rule elsewhere in the application and
@@ -2419,6 +2466,20 @@
   height: 20px !important;
   margin-block: 0 !important;
   margin-inline: 2px 6px !important;
+}
+
+/*
+ * The arrow's cell has no width of its own, so in a column wider than the one the filter was built
+ * for (a resized or saved layout) the table gave it a share of the extra room and the arrow sat in
+ * the middle of it, well inside the box (ETP-6556). The cell keeps the arrow's 28px and the input
+ * takes the rest, so the arrow ends 7px from the edge at any width, as in the other filters.
+ */
+.etskin-on .OBGridFilterBase td[class^="OBFormFieldSelectPickerIcon"] {
+  width: 28px;
+}
+
+.etskin-on .OBGridFilterBase span > table [class^="OBFormFieldSelectInput"] {
+  width: 100% !important;
 }
 
 .etskin-on .OBGridFilterBase span > table td.OBFormField img {
@@ -5436,6 +5497,15 @@
 }
 
 /*
+ * In the grid's select column SmartClient clips the cell to its width less the padding (15px in the
+ * 35px column) and the box above, 14px from 2px in, lost its right edge to it (ETP-6556). The clip
+ * is only for text; a cell that holds a checkbox shows it whole.
+ */
+.etskin-on div[cellclipdiv]:has(> nobr > span[style*="/DynamicForm/"][style*="checked"]) {
+  overflow: visible !important;
+}
+
+/*
  * The filter row's clear-filters funnel (Core's OBGridFilterFunnelIcon, a SmartClient Button sized in
  * etendo-skin-grid.js): a 16px funnel in the ink, centred in its 28px slot, filled under the pointer
  * like the toolbar's quiet glyphs. The stock image and its title are not drawn.
@@ -5530,4 +5600,533 @@
 .etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"][class*="Disabled"] {
   background-color: transparent;
   box-shadow: none;
+}
+
+/* -------------------------------------------------------------- dialogs */
+
+/*
+ * The confirmation and notice dialogs (ETP-6556): isc.say, isc.warn, isc.confirm and isc.ask, the one
+ * shared isc.Dialog.Warn whose ID is isc_globalWarn. etendo-skin.js sizes it (440px, a 48px head,
+ * 36px buttons sharing the width); this draws it as the new UI's modal, kept with its title:
+ *
+ *   - a white card, 12px radius, hairline border and a soft shadow;
+ *   - the head washed in the dialog's tone, fading into the card: yellow for a warning or a
+ *     question (the new UI's ConfirmModal wash), lavender for information, red for an error. The
+ *     tone is read from the stock icon the helper picked (Dialog/<name>.png);
+ *   - the icon and the close X redrawn as SVG masks (the PNGs were blurry at this size);
+ *   - the message in the body text size, the first button filled and the rest outlined.
+ *
+ * Everything is scoped to isc_globalWarn: the process popups share the OBPopup classes.
+ */
+/* The dialog's own frame is the stock .OBPopup: a pale fill with 6px corners, which showed at the
+   card's 12px corners as a second background. The card is the head and the body below. */
+.etskin-on div.OBPopup[eventproxy="isc_globalWarn"] {
+  background-color: transparent;
+  border-radius: 12px;
+}
+
+/* Both pieces carry the class on the outer div only; the inner divs share the eventproxy. SmartClient
+   writes the body's background inline (bodyColor: transparent), hence the !important. */
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupHeader[eventproxy="isc_globalWarn_header"],
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupBody[eventproxy="isc_globalWarn_body"] {
+  border: 1px solid var(--sk-line);
+  background-color: var(--sk-surface) !important;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  border-bottom: 0 none;
+  border-radius: 12px 12px 0 0;
+  /* At fractional zoom (1.5) the head and the body meet on half a pixel and the mask showed through
+     as a line; the head ends in white, so a white pixel below it closes the seam. */
+  box-shadow: 0 1px 0 0 var(--sk-surface);
+  background-image: linear-gradient(var(--sk-dialog-warn), var(--sk-surface));
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupBody[eventproxy="isc_globalWarn_body"] {
+  border-top: 0 none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 24px -6px color-mix(in srgb, var(--sk-shade) 22%, transparent);
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/say.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"],
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/notify.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  background-image: linear-gradient(var(--sk-dialog-info), var(--sk-surface));
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/error.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  background-image: linear-gradient(var(--sk-dialog-error), var(--sk-surface));
+}
+
+/* The title: the dialog's kind ("Confirm", "Warning"), smaller than the message's weight. */
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_headerLabel"] td {
+  padding-inline-start: 12px;
+  font-family: var(--sk-font);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sk-tab-title);
+  text-align: start;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBDialogLabel,
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_messageLabel"] td {
+  font-family: var(--sk-font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--sk-tab-title);
+}
+
+/* The close X: a 24px circle, the new UI's. */
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"] img,
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/popup/close.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/popup/close_Over.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+/* The icon, in the tone's ink. */
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/warn.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/stop.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/ask.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/confirm.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/say.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/notify.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/error.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-dialog-warn-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/ask.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/confirm.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/say.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/notify.png"] {
+  background-color: var(--sk-dialog-info-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/error.png"] {
+  background-color: var(--sk-dialog-error-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+}
+
+/* The buttons: the process windows' pills (above), at the new UI's 14px semibold. */
+.etskin-on div[eventproxy="isc_globalWarn"] [class^="OBFormButton"] {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ grid column menu */
+
+/*
+ * The grid's column menu (ETP-6556): the header's menu button and the menu it opens, with its
+ * Columns and Set Summary Function submenus. The menus are plain isc.Menu, which etendo-skin.js now
+ * gives the toolbar menus' card (etskin-menu, etskin-menuBody, 32px rows); what is left here is
+ * what that card did not need, since the toolbar's menus have no icons, separators or submenus.
+ */
+
+/* The separator is an <hr> in a 16px row: a hairline across the card. */
+.etskin-on .etskin-menuBody hr {
+  height: 0;
+  margin: 0 8px;
+  border: 0 none;
+  border-top: 1px solid var(--sk-line);
+}
+
+/* The icon column: 16px glyphs in the chip ink, the submenu arrow and the check included. */
+.etskin-on .etskin-menuBody [class^="menuIconField"] {
+  padding: 0 0 0 12px;
+  width: 20px;
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_ascending.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/sort_descending.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/column_preferences.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/groupby.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/ungroup.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/freezeLeft.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/freezeRight.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/unfreeze.png"],
+.etskin-on .etskin-menuBody img[src$="/ListGrid/formula_menuItem.png"],
+.etskin-on .etskin-menuBody img[src$="/Menu/check.png"],
+.etskin-on .etskin-menuBody img[src$="/Menu/submenu.png"] {
+  width: 16px !important;
+  height: 16px !important;
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_ascending.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3Cpath d='M11 12h4'/%3E%3Cpath d='M11 16h7'/%3E%3Cpath d='M11 20h10'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3Cpath d='M11 12h4'/%3E%3Cpath d='M11 16h7'/%3E%3Cpath d='M11 20h10'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_descending.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 16 4 4 4-4'/%3E%3Cpath d='M7 20V4'/%3E%3Cpath d='M11 4h10'/%3E%3Cpath d='M11 8h7'/%3E%3Cpath d='M11 12h4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 16 4 4 4-4'/%3E%3Cpath d='M7 20V4'/%3E%3Cpath d='M11 4h10'/%3E%3Cpath d='M11 8h7'/%3E%3Cpath d='M11 12h4'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/column_preferences.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='M15 3v18'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='M15 3v18'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/groupby.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12h-8'/%3E%3Cpath d='M21 6H8'/%3E%3Cpath d='M21 18h-8'/%3E%3Cpath d='M3 6v4c0 1.1.9 2 2 2h3'/%3E%3Cpath d='M3 10v6c0 1.1.9 2 2 2h3'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12h-8'/%3E%3Cpath d='M21 6H8'/%3E%3Cpath d='M21 18h-8'/%3E%3Cpath d='M3 6v4c0 1.1.9 2 2 2h3'/%3E%3Cpath d='M3 10v6c0 1.1.9 2 2 2h3'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/ungroup.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 18h13'/%3E%3Cpath d='M3 6h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 18h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 18h13'/%3E%3Cpath d='M3 6h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 18h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/freezeLeft.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/freezeRight.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/unfreeze.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89'/%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89'/%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/ListGrid/formula_menuItem.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/Menu/check.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/Menu/submenu.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody [class*="Disabled"] img {
+  opacity: 0.35;
+}
+
+/*
+ * The header's menu button: the stock image is a blurred grey triangle on a white square. It is a
+ * chevron in the ink on the header's own colour, filled lightly under the pointer.
+ */
+.etskin-on div[eventproxy$="_headerMenuButton"] {
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy$="_headerMenuButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 8%, transparent);
+}
+
+/* The button also carries its own icon, a 9x6 triangle drawn over the chevron: only the chevron stays. */
+.etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/ListGrid/sort_descending.png"] {
+  visibility: hidden;
+}
+
+.etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/gridHeaderMenuButton.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+
+/* --------------------------------------------------------- column menu editors */
+
+/*
+ * The windows the column menu opens (ETP-6556): Configure Sort and the Formula and Summary editors.
+ * etendo-skin.js names their window etskin-editor, its head etskin-editorHeader and its body
+ * etskin-editorBody, sizes the head and the close X as the dialogs', and turns their IButtons into
+ * the skin's OBFormButton pills. This draws the rest as the dialogs are drawn: a white card, a white
+ * head with the title, and inside it the new UI's grid, fields and an outlined sample box. Only
+ * these windows carry the names, so no other isc.Window changes.
+ */
+.etskin-on .etskin-editor {
+  background: transparent none;
+  border: 0 none;
+}
+
+.etskin-on .etskin-editorHeader {
+  background: var(--sk-surface) none;
+  border: 1px solid var(--sk-line);
+  border-radius: 12px 12px 0 0;
+}
+
+.etskin-on .etskin-editorHeader td.windowHeaderText,
+.etskin-on .etskin-editorHeader td {
+  font-family: var(--sk-font);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sk-tab-title);
+}
+
+.etskin-on .etskin-editorHeader div[eventproxy$="_closeButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on .etskin-editorHeader div[eventproxy$="_closeButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+.etskin-on .etskin-editorHeader img[src$="/headerIcons/close.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on .etskin-editorBody[eventproxy$="_body"] {
+  background-color: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line);
+  border-top: 0 none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 24px -6px color-mix(in srgb, var(--sk-shade) 22%, transparent);
+}
+
+.etskin-on .etskin-editorBody .normal,
+.etskin-on .etskin-editorBody td.normal,
+.etskin-on .etskin-editorBody label {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text);
+}
+
+/* The grids (the field keys, the sort levels): the window grid's header and ruled cells, in a frame. */
+/* The frame is drawn over the grid rather than as its border: SmartClient sizes the grid without a
+   border, and its body, stacked above, covered the bottom edge. */
+.etskin-on .etskin-editorBody .listGrid {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.etskin-on .etskin-editorBody .listGrid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1000000;
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.etskin-on .etskin-editorBody .headerBar,
+.etskin-on .etskin-editorBody .headerBar td,
+.etskin-on .etskin-editorBody .headerBar div {
+  background: var(--sk-grid-header) none !important;
+}
+
+.etskin-on .etskin-editorBody .headerBar td {
+  font-family: var(--sk-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sk-text);
+  border-right: 1px solid var(--sk-grid-header-line);
+}
+
+.etskin-on .etskin-editorBody .headerBar img {
+  visibility: hidden;
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"],
+.etskin-on .etskin-editorBody td[class^="recordEditorCell"] {
+  font-family: var(--sk-font);
+  font-size: 12.5px;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-bottom: 1px solid var(--sk-line-soft);
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"][class*="Over"] {
+  background-color: var(--sk-fill-soft);
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"][class*="Selected"] {
+  background-color: var(--sk-ink-soft);
+}
+
+/* The form: titles in the text colour, fields as the new UI's (fill, 2px rule, violet on focus). */
+.etskin-on .etskin-editorBody td[class^="formTitle"],
+.etskin-on .etskin-editorBody td[class^="formTitle"] label {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-editorBody input[class^="textItem"],
+.etskin-on .etskin-editorBody textarea {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--sk-shade) 80%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
+  border: 0 none;
+  border-bottom: 2px solid color-mix(in srgb, var(--sk-shade) 30%, transparent);
+  border-radius: 4px 4px 0 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.etskin-on .etskin-editorBody input[class^="textItem"]:focus,
+.etskin-on .etskin-editorBody textarea:focus {
+  color: var(--sk-ink-text);
+  background-color: var(--sk-ink-soft);
+  border-bottom-color: var(--sk-go-ink);
+}
+
+.etskin-on .etskin-editorBody table.formCell {
+  border: 0 none;
+}
+
+/* The sample result: an outlined box, not the stock bevelled well. */
+.etskin-on .etskin-editorBody .sampleOutput {
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text);
+  background-color: var(--sk-fill-soft);
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+}
+
+/* The buttons: the process windows' pills. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"] {
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+/* A button with an icon puts its title in an inner cell whose stock class is white text: it follows
+   the pill's colour instead, or the outlined ones showed only the glyph. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"] td[class^="OBFormButtonTitle"] {
+  color: inherit;
+}
+
+/* Delete Level and Copy Level wait for a selected level: faint, without the outline. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+  cursor: default;
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Disabled"] img {
+  opacity: 0.4;
+}
+
+/* Move a level up or down: a round quiet button around the chevron. */
+.etskin-on .etskin-editorBody div[eventproxy$="_levelUpButton"],
+.etskin-on .etskin-editorBody div[eventproxy$="_levelDownButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on .etskin-editorBody div[eventproxy$="_levelUpButton"]:hover,
+.etskin-on .etskin-editorBody div[eventproxy$="_levelDownButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"][class*="Over"] {
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border-color: var(--sk-go-ink);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"][class*="Over"] img {
+  background-color: var(--sk-on-ink);
+}
+
+/* The glyphs: help, the summary filter, and the sort levels' add, remove, copy, up and down. */
+.etskin-on .etskin-editorBody img[src$="/actions/help.png"],
+.etskin-on .etskin-editorBody img[src$="/RecordEditor/filter.png"],
+.etskin-on .etskin-editorBody img[src$="/actions/add.png"],
+.etskin-on .etskin-editorBody img[src$="/actions/remove.png"],
+.etskin-on .etskin-editorBody img[src$="/RichTextEditor/copy.png"],
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/up.png"],
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/down.png"] {
+  width: 16px !important;
+  height: 16px !important;
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/help.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/RecordEditor/filter.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/add.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/remove.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/RichTextEditor/copy.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/up.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/down.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

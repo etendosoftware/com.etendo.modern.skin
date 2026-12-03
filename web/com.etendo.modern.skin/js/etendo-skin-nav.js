@@ -1225,17 +1225,50 @@
    * Add Widget and Admin Others open their dialog as the second member of the label's cell, and
    * Core opens or closes it by counting those members. In the row of actions that member grew the
    * row and pushed the widgets down. The cell keeps a 1px placeholder as its second member, so Core's
-   * count works as before, and the dialog is drawn over the page, under its label, as a popover.
-   * Destroying either one destroys the other.
+   * count works as before, and the dialog is drawn over the widgets, under the row of actions, as a
+   * popover. Destroying either one destroys the other.
+   *
+   * The popover is a child of the workspace, not of the page, so it hides with the workspace's tab
+   * instead of staying over the next window (ETP-6556). Only one is open at a time: opening Add
+   * Widget closes Admin Others and the other way round, through Core's own destroy, which resets
+   * the label.
    */
-  function floatDialogs(cell) {
+  // Under its label, right edges aligned: anything else in the row (the admin mode box) sits to
+  // the label's right, so the popover is beside it, never over it.
+  function placeDialogs(myob) {
+    var dialogs = myob.etskinDialogs || [];
+    var base = myob.getPageRect();
+    var i, rect;
+    for (i = 0; i < dialogs.length; i++) {
+      rect = dialogs[i].etskinLabel.getPageRect();
+      dialogs[i].moveTo(Math.max(8, rect[0] + rect[2] - DIALOG_WIDTH - base[0]), rect[1] + rect[3] - base[1] + 6);
+    }
+  }
+
+  // The row moves its labels whenever Core shows or hides one (admin mode in and out); the open
+  // popover follows its label, once the row has laid itself out.
+  function followRow(column, myob) {
+    if (column.etskinFollows) {
+      return;
+    }
+    column.etskinFollows = true;
+    myob.observe(column, 'layoutChildren', function () {
+      isc.Timer.setTimeout(function () {
+        if (!myob.destroyed) {
+          placeDialogs(myob);
+        }
+      }, 0);
+    });
+  }
+
+  function floatDialogs(cell, myob) {
     var original = cell && cell.addMember;
     if (!original || cell.etskinFloats) {
       return;
     }
     cell.etskinFloats = true;
     cell.addMember = function (member) {
-      var label, rect, placeholder, dialogDestroy;
+      var label, placeholder, dialogDestroy;
       if (!isc.OBMyOBDialog || !isc.isA.OBMyOBDialog || !isc.isA.OBMyOBDialog(member)) {
         return original.apply(this, arguments);
       }
@@ -1251,6 +1284,7 @@
       dialogDestroy = member.destroy;
       member.destroy = function () {
         var holder = placeholder;
+        myob.etskinDialogs.remove(this);
         placeholder = null;
         if (holder && holder.etskinDialog && !holder.destroyed) {
           holder.etskinDialog = null;
@@ -1258,17 +1292,62 @@
         }
         return dialogDestroy.apply(this, arguments);
       };
+      myob.etskinDialogs = myob.etskinDialogs || [];
+      while (myob.etskinDialogs.length) {
+        myob.etskinDialogs[0].destroy();
+      }
       original.call(this, placeholder);
       label = this.getMember(0);
-      rect = label && label.getPageRect ? label.getPageRect() : [0, 0, 0, 0];
+      member.etskinLabel = label;
       member.setWidth(DIALOG_WIDTH);
-      member.moveTo(Math.max(8, rect[0] + rect[2] - DIALOG_WIDTH), rect[1] + rect[3] + 6);
       member.setStyleName('OBMyOBDialog etskin-home-dialog');
-      if (!member.isDrawn()) {
-        member.draw();
-      }
+      myob.addChild(member);
+      myob.etskinDialogs.add(member);
+      placeDialogs(myob);
       member.bringToFront();
       return member;
+    };
+  }
+
+  /*
+   * Admin mode (Admin Others, then OK): Core opens Add Widget and appends its Publish / Cancel box to
+   * the row of actions. The box takes the popovers' card and pills, Cancel outlined, and the open
+   * popover moves below the row the box has made taller, instead of covering it (ETP-6556).
+   */
+  function dressPublishDialog(column, myob) {
+    var original = column.addMember;
+    if (!original || column.etskinPublish) {
+      return;
+    }
+    column.etskinPublish = true;
+    column.addMember = function (member) {
+      var result = original.apply(this, arguments);
+      var buttons;
+      if (isc.OBMyOBPublishChangesDialog && isc.isA.OBMyOBPublishChangesDialog(member)) {
+        member.setStyleName('OBMyOBDialog etskin-home-dialog');
+        buttons = member.buttonsLayout ? member.buttonsLayout.getMembers() : [];
+        if (buttons.length && buttons[buttons.length - 1].setBaseStyle) {
+          buttons[buttons.length - 1].setBaseStyle('OBFormButtonSecondary');
+        }
+        // The text is measured before the skin's font applies and came out shorter than it is, so
+        // the buttons covered its last line: it is measured again and the card grows to fit.
+        isc.Timer.setTimeout(function () {
+          if (member.destroyed) {
+            return;
+          }
+          if (member.form && member.form.adjustForContent) {
+            member.form.adjustForContent(true);
+          }
+          // The new height shows on the next pass; the card then takes it and the popover moves.
+          isc.Timer.setTimeout(function () {
+            if (!member.destroyed) {
+              member.setHeight(member.getVisibleHeight());
+              placeDialogs(myob);
+            }
+          }, 0);
+        }, 0);
+      }
+      return result;
     };
   }
 
@@ -1297,9 +1376,11 @@
     column.setWidth('100%');
     column.setHeight(1);
     column.setOverflow('visible');
+    dressPublishDialog(column, myob);
+    followRow(column, myob);
     members = [column.refreshLayout, column.addWidgetLayout, column.adminOtherMyOBLayout];
     for (i = 0; i < members.length; i++) {
-      floatDialogs(members[i]);
+      floatDialogs(members[i], myob);
       if (members[i] && members[i].getMember(0)) {
         members[i].setWidth(1);
         members[i].setOverflow('visible');
@@ -1325,7 +1406,8 @@
     }
     // Core's dialogs are as wide as the column they open in; over the page they take their own width.
     if (isc.OBMyOBDialog) {
-      isc.OBMyOBDialog.addProperties({ width: DIALOG_WIDTH });
+      // No image edges: their table showed square at the card's rounded corners (ETP-6556).
+      isc.OBMyOBDialog.addProperties({ width: DIALOG_WIDTH, showEdges: false });
     }
     // Wrapped after the portal is built, so both members exist; the column is built just before.
     proto.createPortalLayout = function () {

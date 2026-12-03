@@ -498,6 +498,180 @@
     }, { passive: false });
   }
 
+  /*
+   * The confirmation and notice dialogs (ETP-6556). isc.say, isc.warn, isc.confirm and isc.ask all
+   * show one shared dialog, isc.Dialog.Warn (ID isc_globalWarn), which is a plain object of
+   * properties until the first of them turns it into an instance. Sized here, before that happens,
+   * as the new UI's modal: 440px wide, a 48px head, 24px of room around the message and the
+   * buttons, 36px pill buttons sharing the width. The look is etendo-skin.css's, scoped to
+   * isc_globalWarn, so the process popups that share the OBPopup classes are not touched.
+   *
+   * The buttons have to be sized after they are built: Toolbar.makeButton writes height and width
+   * null into every button it makes, over any default. So showMessage, the one entry point of the
+   * four helpers, is wrapped to size them once they exist. The first is the action (OK, Yes) and
+   * keeps the filled pill; the rest take the outline (OBFormButtonSecondary, as in the process
+   * windows).
+   */
+  var DIALOG = { width: 440, head: 48, close: 32, margin: 24, gap: 8, button: 36, icon: 24 };
+
+  function sizeDialogButtons(dialog) {
+    var toolbar = dialog && dialog.toolbar;
+    var buttons = toolbar && toolbar.getMembers ? toolbar.getMembers() : [];
+    var room = DIALOG.width - 2 * DIALOG.margin;
+    var each = buttons.length ? Math.floor((room - DIALOG.gap * (buttons.length - 1)) / buttons.length) : 0;
+    var i;
+    var button;
+
+    for (i = 0; i < buttons.length; i++) {
+      button = buttons[i];
+      if (button.setAutoFit) {
+        button.setAutoFit(false);
+      }
+      button.setWidth(each);
+      button.setHeight(DIALOG.button);
+      if (button.setBaseStyle) {
+        button.setBaseStyle(i === 0 ? 'OBFormButton' : 'OBFormButtonSecondary');
+      }
+    }
+  }
+
+  function dressDialogs() {
+    var warn = isc.Dialog && isc.Dialog.Warn;
+    var show = warn && warn.showMessage;
+
+    if (!show || show.etskinDressed) {
+      return;
+    }
+
+    // Only while it is still the plain object: an instance already built keeps its children.
+    if (!warn.getID) {
+      isc.addProperties(warn, {
+        width: DIALOG.width,
+        showHeaderIcon: false,
+        // The stock edge table and header image sit behind the card and show square at its
+        // rounded corners.
+        showEdges: false,
+        showHeaderBackground: false,
+        // The stock body insets everything by 15px (5px below); the room is the stack's and the
+        // toolbar's margins instead, so the width adds up.
+        bodyDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('bodyDefaults'), {
+          layoutTopMargin: 0,
+          layoutLeftMargin: 0,
+          layoutRightMargin: 0,
+          layoutBottomMargin: 0
+        }),
+        // The close X is a square in the head, as far from its right edge as from its top: the
+        // stock one is 24x20 and flush right.
+        headerDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('headerDefaults'), {
+          height: DIALOG.head,
+          // Less the card's 1px border, which SmartClient does not count in the width.
+          layoutRightMargin: (DIALOG.head - DIALOG.close) / 2 - 1
+        }),
+        closeButtonDefaults: isc.addProperties({}, isc.Dialog.getInstanceProperty('closeButtonDefaults'), {
+          width: DIALOG.close,
+          height: DIALOG.close
+        }),
+        messageStackDefaults: {
+          height: 1,
+          layoutMargin: DIALOG.margin,
+          layoutTopMargin: DIALOG.margin - 4,
+          layoutBottomMargin: DIALOG.gap,
+          membersMargin: 12
+        },
+        messageIconDefaults: { width: DIALOG.icon, height: DIALOG.icon },
+        messageLabelProperties: { width: DIALOG.width - 2 * DIALOG.margin - DIALOG.icon - 12 },
+        toolbarProperties: {
+          width: '100%',
+          height: DIALOG.button + DIALOG.gap + DIALOG.margin,
+          layoutMargin: DIALOG.margin,
+          layoutTopMargin: DIALOG.gap,
+          membersMargin: DIALOG.gap
+        }
+      });
+    }
+
+    warn.showMessage = function () {
+      var result = show.apply(this, arguments);
+      sizeDialogButtons(this);
+      return result;
+    };
+    warn.showMessage.etskinDressed = true;
+  }
+
+  /*
+   * The windows the grid's column menu opens (ETP-6556): Configure Sort (isc.MultiSortDialog) and
+   * the Formula and Summary editors (a plain isc.Window around a FormulaBuilder or SummaryBuilder,
+   * built by Canvas.editFormulaField / editSummaryField with the grid's formulaEditorProperties /
+   * summaryEditorProperties). They are raw SmartClient: the generic window, header and body styles,
+   * bevelled IButtons, image edges. Each is given the skin's own names (etskin-editor*) so the
+   * stylesheet can draw them as the dialogs are drawn without touching any other isc.Window, the
+   * head of the dialogs (48px, a round close X 8px in), and the skin's pill buttons (OBFormButton,
+   * the first action filled and the rest outlined).
+   */
+  function editorWindow(extra) {
+    return isc.addProperties({
+      styleName: 'etskin-editor',
+      headerStyle: 'etskin-editorHeader',
+      bodyStyle: 'etskin-editorBody',
+      showEdges: false,
+      showShadow: false,
+      showHeaderBackground: false,
+      showHeaderIcon: false,
+      headerDefaults: isc.addProperties({}, isc.Window.getInstanceProperty('headerDefaults'), {
+        height: DIALOG.head,
+        layoutLeftMargin: 12,
+        layoutRightMargin: (DIALOG.head - DIALOG.close) / 2 - 1
+      }),
+      closeButtonDefaults: isc.addProperties({}, isc.Window.getInstanceProperty('closeButtonDefaults'), {
+        width: DIALOG.close,
+        height: DIALOG.close
+      })
+    }, extra);
+  }
+
+  function pill(secondary, extra) {
+    return isc.addProperties({
+      _constructor: 'OBFormButton',
+      baseStyle: secondary ? 'OBFormButtonSecondary' : 'OBFormButton',
+      height: DIALOG.button,
+      autoFit: true
+    }, extra);
+  }
+
+  function dressFieldEditors() {
+    var builders = ['FormulaBuilder', 'SummaryBuilder'];
+    var i;
+
+    if (!isc.Window || !isc.Window.getInstanceProperty) {
+      return;
+    }
+
+    addProperties('OBViewGrid', {
+      formulaEditorProperties: editorWindow({ width: 480, bodyDefaults: { layoutMargin: 20 } }),
+      summaryEditorProperties: editorWindow({ width: 480, bodyDefaults: { layoutMargin: 20 } })
+    });
+
+    for (i = 0; i < builders.length; i++) {
+      changeDefaults(builders[i], 'buttonLayoutDefaults', { height: DIALOG.button, membersMargin: DIALOG.gap });
+      changeDefaults(builders[i], 'saveButtonDefaults', pill(false));
+      changeDefaults(builders[i], 'saveAddAnotherButtonDefaults', pill(true, { extraSpace: 0 }));
+      changeDefaults(builders[i], 'testButtonDefaults', pill(true, { extraSpace: 0 }));
+      changeDefaults(builders[i], 'cancelButtonDefaults', pill(true, { extraSpace: 0 }));
+    }
+
+    addProperties('MultiSortDialog', editorWindow({ width: 560, height: 320 }));
+    changeDefaults('MultiSortDialog', 'mainLayoutDefaults', { layoutMargin: 20, membersMargin: 12 });
+    changeDefaults('MultiSortDialog', 'bottomLayoutDefaults', { height: DIALOG.button, membersMargin: DIALOG.gap });
+    changeDefaults('MultiSortDialog', 'applyButtonDefaults', pill(false));
+    changeDefaults('MultiSortDialog', 'cancelButtonDefaults', pill(true));
+    changeDefaults('MultiSortPanel', 'topLayoutDefaults', { height: 32, membersMargin: DIALOG.gap, extraSpace: 12 });
+    changeDefaults('MultiSortPanel', 'addLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'deleteLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'copyLevelButtonDefaults', pill(true, { height: 32 }));
+    changeDefaults('MultiSortPanel', 'levelUpButtonDefaults', { height: 32, width: 32 });
+    changeDefaults('MultiSortPanel', 'levelDownButtonDefaults', { height: 32, width: 32 });
+  }
+
   function applySmartClient(tokens) {
     var density = DENSITIES[tokens.density];
     var i;
@@ -519,7 +693,10 @@
 
     addProperties('OBViewGrid', {
       cellHeight: density.cellHeight,
-      recordComponentHeight: density.cellHeight - 7
+      recordComponentHeight: density.cellHeight - 7,
+      // The column menu button: 24px instead of the stock 17, room for the 14px chevron the
+      // stylesheet draws (ETP-6556).
+      headerMenuButtonWidth: 24
     });
 
     // SmartClient 10 has no marker for today. getDateStyle is its documented seam for a date's
@@ -573,6 +750,27 @@
     // either side, which is what etendo-skin.css insets the fields by.
     changeDefaults('OBGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
     changeDefaults('OBTreeGrid', 'filterEditorDefaults', { height: density.fieldHeight + 4 });
+
+    // Every plain SmartClient menu - the grid's column menu and its submenus, a row's context menu -
+    // takes the toolbar menus' card (etendo-skin.css, toolbar menus) instead of the stock grey panel
+    // with its gradient gutter and image shadow (ETP-6556). Subclasses that name their own body
+    // (Core's application and personalization menus) keep it.
+    addProperties('Menu', {
+      styleName: 'etskin-menu',
+      bodyStyleName: 'etskin-menuBody',
+      iconBodyStyleName: 'etskin-menuBody',
+      showShadow: false,
+      cellHeight: 32
+    });
+
+    try {
+      dressDialogs();
+      dressFieldEditors();
+    } catch (e) {
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('Etendo Modern Skin could not dress the dialogs', e);
+      }
+    }
   }
 
   // ----------------------------------------------------------------- labels

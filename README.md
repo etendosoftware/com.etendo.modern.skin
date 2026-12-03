@@ -657,6 +657,59 @@ In a parameter window the combos (Organization, General Ledger...) are drawn as 
 focus and error states, and the input inside fills its cell, so the arrow sits inside the field as in
 the window forms.
 
+### Confirmation and notice dialogs
+
+`isc.say`, `isc.warn`, `isc.confirm` and `isc.ask` (logout, delete, discard changes, process
+messages: some 70 calls in Core) all show one shared dialog, `isc.Dialog.Warn`, whose ID is
+`isc_globalWarn`. It is drawn as the new UI's modal (`ConfirmModal`), keeping its title
+(ETP-6556):
+
+- **A 440px white card** with a 12px radius, a hairline border and a soft shadow; no stock edge
+  images.
+- **A 48px head washed in the dialog's tone**, fading into the card: yellow for a warning or a
+  question (the new UI's ConfirmModal wash, `#ffeb99`), lavender for information, red for an error.
+  The tone is read from the stock icon the helper picked (`Dialog/warn.png`, `ask.png`,
+  `confirm.png`, `say.png`, `error.png`...), so it needs no hook. The title ("Confirm", "Delete
+  Record", "Note") stays, at 15px semibold, because it is the only thing that tells a question from
+  a notice.
+- **The icon and the close X redrawn as SVG masks** in the tone's ink (the PNGs were blurry). The X
+  is a 32px round button, 8px from the head's top and right edges (the stock one was 24×20 and
+  flush right).
+- **The message at 15px**, and the buttons as 36px pills sharing the width: the first (OK, Yes)
+  filled, the rest outlined.
+
+`etendo-skin.js` sets the sizes on `isc.Dialog.Warn` while it is still a plain object, before the
+first helper turns it into an instance, and wraps its `showMessage` to size the buttons once they
+exist (`Toolbar.makeButton` writes `height` and `width` null into every button, over any default).
+Every rule is scoped to `isc_globalWarn`, so the process popups that share the `OBPopup*` classes
+are not touched. With the skin off the dialog is stock.
+
+Not carried over from the new UI: the head without a title, the message as a 21.6px heading, and
+the action on the right of the cancel (Classic keeps OK and Yes first, which is also where its
+keyboard focus starts).
+
+### The grid's column menu and its editors
+
+The menu the grid header's button opens (Sort, Configure Sort, Columns, Group by, Freeze, Add
+Formula / Summary Field, Set Summary Function) and the windows it opens are raw SmartClient: a grey
+panel with a gradient gutter, bevelled buttons, PNG icons and image edges (ETP-6556).
+
+- **The button** on the header is 24px wide (`headerMenuButtonWidth`) and draws a 14px chevron in the
+  ink on the header's own colour, filled lightly under the pointer.
+- **Every plain `isc.Menu`** takes the toolbar menus' card (`etskin-menu`, `etskin-menuBody`, 32px
+  rows, no image shadow): the column menu, its Columns and Set Summary Function submenus, and a
+  row's context menu. Separators are a hairline; the icons (sort, columns, group, freeze, formula,
+  the check and the submenu arrow) are SVG masks in the chip ink. Menus that name their own body
+  (Core's application and personalization menus) are not touched.
+- **Configure Sort, the Formula Editor and the Summary Editor** are named `etskin-editor*`
+  (`formulaEditorProperties` / `summaryEditorProperties` on `OBViewGrid`, the `MultiSortDialog`
+  class) and drawn as the dialogs: a white card with a 48px head and a round close X, the inner
+  grids with the window grid's header and ruled cells in a framed box, the fields as the form's
+  (fill, 2px rule, violet on focus), the sample as an outlined box, and every button an
+  `OBFormButton` pill (the action filled, the rest outlined). The help, filter and level icons are
+  SVG masks. Without the image edges these windows no longer ask for the missing
+  `Window/window_*.gif`.
+
 ### Classic process popups and classic reports
 
 The buttons backed by a classic `AD_Process` (Book / Complete, Reactivate, Void on orders; Post and
