@@ -187,15 +187,22 @@
    * An avatar rather than an icon, because the user name is the one thing in the tray worth
    * keeping: Classic users switch role, client and organisation from this menu, and the initials
    * say which identity is loaded. The full name stays as the tooltip.
+   *
+   * Only the drawn text changes: the title keeps the user name, because core and the Selenium
+   * suite read it with getTitle() (the suite checks it right after every login).
    */
   function makeAvatar(button) {
     var user = (OB && OB.User) || {};
     var full = button.title ? String(button.title) : String(user.name || '');
+    var initials = firstLetters(user);
 
     if (button.setPrompt && full) {
       button.setPrompt(full);
     }
-    button.setTitle(firstLetters(user));
+    button.getTitleHTML = function () {
+      return initials;
+    };
+    button.markForRedraw();
   }
 
   // ------------------------------------------------------------------ sizes
