@@ -72,7 +72,50 @@ Smoke suite `TestSalesSuite`, Chrome 158, core `develop` as of 2026-12-03, one t
 | `SALcGenerateInvoiceTest` | Fail | Fail | Not the skin: a date field Chrome reports as not interactable (`DateItem`, test line 148) |
 | `SALdCloseSalesOrderTest` | Pass | Pass (108 s) | Parity |
 
-`TestProcurementSuite`, `TestMasterDataSuite` and `TestFinancialSuite`: not run yet.
+Smoke suite `TestProcurementSuite`, same setup.
+
+| Test | Without skin | With skin | Reading |
+| --- | --- | --- | --- |
+| `PROaOrderToInvoiceTest` | Pass (257 s) | Pass (269 s) | Parity |
+| `PRObOrderAndPaymentToInvoiceTest` | Pass (240 s) | Pass (257 s) | Parity |
+| `PROcPurchaseInvoiceAddPaymentTest` | Pass (110 s) | Pass (124 s) | Parity |
+| `PROdRequisitionToOrderTest` | Pass (75 s) | Pass (77 s) | Parity |
+| `PROeOrderToLandedCostTest` | Pass, twice | Fail, twice, at two different points | Open, see Pending |
+
+Smoke suite `TestMasterDataSuite`. Its tests create master data with fixed names (a user, a price
+list, payment terms...), so a second run fails on duplicates. Each mode starts from the same data:
+the database is reset between runs (see [Re-running](#re-running)).
+
+| Test | Without skin | With skin | Reading |
+| --- | --- | --- | --- |
+| `ADMaSetupUserAndRoleTest` | Pass (166 s) | Pass, Fail | Unstable with the skin: the *User/Contact* list, see below |
+| `ADMbSetupProductTest` | Pass (250 s) | Fail, Pass | Unstable with the skin: the *Warehouse* list, see below |
+| `ADMcSetupBusinessPartnerTest` | Fail | Fail | Not the skin: *Could not find Sequence for: EM_Etgo_Identifier* (an Etendo GO column of the local install) |
+
+Smoke suite `TestFinancialSuite`.
+
+| Test | Without skin | With skin | Reading |
+| --- | --- | --- | --- |
+| `FINaPaymentProposalTest` | Pass | Pass | Parity |
+| `FINbInvoiceToPaymentTest` | Pass, Pass | Fail, Pass | Unstable; passes with the skin |
+| `FINcFinancialAccountAddTransactionTest` | Pass, Pass | Fail, Pass | Unstable; passes with the skin |
+| `FINdFinancialAccountAddPaymentTest` | Fail | Fail | Not the skin: same timeout in both modes |
+| `FINeManualReconciliationTest` | Fail, Pass | Pass, Fail (browser session lost) | Unstable in both modes |
+
+Several tests fail now and then in both modes with *element not interactable* or a field that is not
+there yet: Chrome 158 with Selenium 3.141 is not the combination CI runs. A test counts as a skin
+regression only when it fails with the skin and passes without it **repeatedly**.
+
+## Re-running
+
+Two scripts used for these runs (kept outside the repositories):
+
+- `run.sh <N|Y> <package> <TestClass>...` sets `ETMSK_Enabled`, runs each class alone, closes the
+  browsers the suite leaves open, and appends one line per test to `results.tsv`.
+- `reset.sh mark [timestamp]` records a point in time; `reset.sh` deletes every row created after it,
+  in every table, with business triggers disabled and foreign keys on (several passes), stopping
+  Tomcat meanwhile. The skin preferences are older than any mark and stay. Take a `pg_dump` before
+  the first reset.
 
 ## Differences found and fixed
 
@@ -102,7 +145,25 @@ passes without the skin.
 
 ## Pending
 
-- [ ] `TestProcurementSuite`, `TestMasterDataSuite`, `TestFinancialSuite`: without and with the skin.
+- [x] `TestProcurementSuite`: without and with the skin.
+- [x] `TestMasterDataSuite`, `TestFinancialSuite`: without and with the skin.
+- [ ] Lists that fail now and then only with the skin: *User/Contact* (`ADMa`) and *Warehouse* of
+      *Physical Inventory* (`ADMb`), and once the Business Partner selector (`SALa`). The suite's
+      `ListItem.selectItem(String)` walks the rows of the open list in the DOM, one index at a time,
+      scrolling each into view (`scrollRecordIntoView`) with a fixed 900 ms wait; `ADMa` failed at
+      row 20, which was not drawn yet. A list draws only the rows it can show, and the skin's rows
+      are taller, so more of them need a scroll and a redraw. Likely fix in the suite: find the
+      index from the list's data instead of its DOM, then scroll and wait until that row is drawn.
+- [ ] Re-run every test that failed with the skin, from a reset database, and on Linux with Firefox.
+- [ ] `PROeOrderToLandedCostTest` with the skin. First run: the goods receipt line created by
+      *Create Lines From* had no storage bin (expected `spain111`); it did not happen again. Second
+      run: after *Reschedule Process* on the *Costing Background process* request,
+      `rescheduleProcess()` is called a second time and returns true with the skin, so the test
+      enters `assertProcessRescheduleSucceeded`, which waits for the *Unschedule* popup
+      (`ProcessRequest.java:128`, a suite bug that the stock run never reaches). The button state
+      before and after the click is the same in both modes when driven from JavaScript; the
+      difference is in how the second call sees the button after a real WebDriver click on the
+      stock strip versus `action()` on a button off the strip. To investigate.
 - [ ] `SALb` and `SALc`: check whether they pass on Linux with Firefox, as in CI (ask the suite's
       maintainers). They fail the same way without the skin, so they do not block the skin.
 - [ ] The Business Partner selector once failed to click its first row with the skin
