@@ -91,7 +91,7 @@ runs; MasterData needs the reset to run twice.
 
 ## Known suite bugs to keep in mind
 
-Not fixed, reported to the suite's maintainers:
+Not fixed and not reported yet; to raise with the suite's maintainers:
 
 - `ProcessRequestTab.unscheduleProcess()` / `rescheduleProcess()` compare the button text with
   `"Unschedule Process"` / `"Reschedule Process"`, but WebDriver reads the stock button in upper case,
