@@ -24,6 +24,45 @@ Estimate, to be confirmed by measuring: if most fixed sleeps return as soon as t
 idle, a test loses 30-40 % of its time, and the smoke run goes from 40-60 to roughly 25-40 minutes.
 The long sleeps (10-20 s) decide how much more.
 
+## Progress
+
+Step 1 is done, with two call sites that needed their own condition (2026-12-04, suite commits
+`8b351f1`, `3102f74` on `feature/ETP-6564`). Steps 2 to 4 are still to do.
+
+- `Sleep.trySleep` waits of 201 to 2000 ms now poll every 100 ms and return after two idle polls
+  in a row: the document loaded and `isc.RPCManager.requestsArePending()` false. Each wait still
+  lasts at least 200 ms and never longer than asked. A grid fetch is a request too, so grids need
+  no check of their own. `-Dsleep.fixed=true` brings the fixed sleeps back, to compare or to roll
+  back.
+- Two sleeps were hiding a redraw, not a request, and failed 2 runs out of 3: the 1 s before
+  clicking a list row (`ListItem.selectItem`, `SALa`) and the popup scroll in Add Payment
+  (`AddPaymentProcess.scrollToBottom`, `PROc`). Both now retry until the browser accepts the click
+  or scroll (2 s and 3 s at most), and pass 3 out of 3.
+
+Measured with `verify/selenium/bench.sh`, raw rows in `verify/selenium/bench.tsv`. The four smoke
+suites, run as CI does, local, Chrome 158:
+
+| | Fixed sleeps | Idle-aware sleeps |
+| --- | --- | --- |
+| Without the skin, test time | 39.1 min (1 run) | 29.1 min, mean of 3 (-26 %), before the two fixes |
+| Time asleep per test | | about half, or less |
+| With the skin | Times from 2026-12-03 | 16-33 % less per passing test (1 run) |
+
+Every test that passes with fixed sleeps passes with idle-aware sleeps, with and without the skin.
+What fails, fails in both: `SALb`, `SALc`, `FINd`, `ADMc` (see
+[selenium-regression.md](selenium-regression.md)); `PROb` is unstable in both.
+
+Open: Chrome lost its session (*invalid session id*, chromedriver "Unable to receive message from
+renderer") 4 times in 4 full runs with idle-aware sleeps, mostly in MasterData. `TestMasterDataSuite`
+alone, 3 runs with fixed and 3 with idle-aware sleeps, never lost it, so the cause is not shown to
+be the polling. Watch for it in CI; if it is, poll every 250 ms instead of 100 ms.
+
+Still to do:
+
+- Steps 2 to 4 below, measured the same way: run whole suites only to find failures, then re-run
+  the failing classes alone (`run.sh`) to check a fix.
+- Linux with Firefox 102 ESR before the Jenkins job.
+
 ## How
 
 In order of payoff. Each step is independent, small, and measured before the next.
