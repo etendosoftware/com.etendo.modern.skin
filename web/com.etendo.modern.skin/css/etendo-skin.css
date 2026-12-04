@@ -1103,9 +1103,21 @@
   padding-inline-start: 12px;
 }
 
-/* The stock left-hand triangle. The chevron replaces it, at the edge the section opens against. */
+/*
+ * The stock left-hand triangle. The chevron replaces it, at the edge the section opens against.
+ * Not display: none - the Selenium suite opens a section by clicking this image, and WebDriver will
+ * not click an element it cannot see. It sits, nearly transparent, over the chevron instead: a
+ * click on it is a click on the header, which is what toggles the section anyway.
+ */
 .etskin-on div[eventproxy*="OBSectionItemButton"] td[class^="OBSectionItemButton_Title"] img {
-  display: none;
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  width: 20px !important;
+  height: 20px !important;
+  margin-top: -10px;
+  opacity: 0.01;
+  z-index: 1;
 }
 
 /*

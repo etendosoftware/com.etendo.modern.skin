@@ -557,6 +557,12 @@
     if (button.isDrawn && button.isDrawn() && button.clear) {
       button.clear();
     }
+    // Hidden until a refresh says otherwise, as shown() reads it: on the strip a button no refresh
+    // has reached yet is not on screen, and isVisible() - which the Selenium suite asks before it
+    // runs a process - must not answer yes for it in the meantime.
+    if (button.visible !== true) {
+      button.visibility = isc.Canvas.HIDDEN;
+    }
     return button;
   }
 
