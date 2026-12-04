@@ -26,42 +26,61 @@ The long sleeps (10-20 s) decide how much more.
 
 ## Progress
 
-Step 1 is done, with two call sites that needed their own condition (2026-12-04, suite commits
-`8b351f1`, `3102f74` on `feature/ETP-6564`). Steps 2 to 4 are still to do.
+Stopped on 2026-12-04 with steps 1 to 3 done; step 4 and the CI check are left. Suite commits on
+`feature/ETP-6564`: `8b351f1`, `3102f74`, `47b959a`, `299d86f`, `abda9ed`.
 
-- `Sleep.trySleep` waits of 201 to 2000 ms now poll every 100 ms and return after two idle polls
-  in a row: the document loaded and `isc.RPCManager.requestsArePending()` false. Each wait still
-  lasts at least 200 ms and never longer than asked. A grid fetch is a request too, so grids need
-  no check of their own. `-Dsleep.fixed=true` brings the fixed sleeps back, to compare or to roll
-  back.
-- Two sleeps were hiding a redraw, not a request, and failed 2 runs out of 3: the 1 s before
-  clicking a list row (`ListItem.selectItem`, `SALa`) and the popup scroll in Add Payment
-  (`AddPaymentProcess.scrollToBottom`, `PROc`). Both now retry until the browser accepts the click
-  or scroll (2 s and 3 s at most), and pass 3 out of 3.
+The four smoke suites, run as CI does, without the skin, local, Chrome 158, test time:
 
-Measured with `verify/selenium/bench.sh`, raw rows in `verify/selenium/bench.tsv`. The four smoke
-suites, run as CI does, local, Chrome 158:
-
-| | Fixed sleeps | Idle-aware sleeps |
+| | Time | |
 | --- | --- | --- |
-| Without the skin, test time | 39.1 min (1 run) | 29.1 min, mean of 3 (-26 %), before the two fixes |
-| Time asleep per test | | about half, or less |
-| With the skin | Times from 2026-12-03 | 16-33 % less per passing test (1 run) |
+| Fixed sleeps | 39.1 min | |
+| Step 1 | 29.1 min | mean of 3 runs |
+| Steps 1 to 3 | **24.0 min** | **-39 %**, 1 run |
 
-Every test that passes with fixed sleeps passes with idle-aware sleeps, with and without the skin.
-What fails, fails in both: `SALb`, `SALc`, `FINd`, `ADMc` (see
-[selenium-regression.md](selenium-regression.md)); `PROb` is unstable in both.
+With the skin, step 1 alone took 16-33 % off each passing test (1 run, against the 2026-12-03
+times); steps 2 and 3 were not run with the skin.
 
-Open: Chrome lost its session (*invalid session id*, chromedriver "Unable to receive message from
-renderer") 4 times in 4 full runs with idle-aware sleeps, mostly in MasterData. `TestMasterDataSuite`
-alone, 3 runs with fixed and 3 with idle-aware sleeps, never lost it, so the cause is not shown to
-be the polling. Watch for it in CI; if it is, poll every 250 ms instead of 100 ms.
+What changed in the suite:
 
-Still to do:
+- **Short sleeps return when idle.** `Sleep.trySleep` waits of 101 to 2000 ms poll every 100 ms and
+  return after two idle polls in a row: the document and the page's frames loaded, and
+  `isc.RPCManager.requestsArePending()` false. A wait lasts at least 100 ms and never longer than
+  asked. With one idle poll `FINb` failed every time: there is a gap between chained requests.
+  A grid fetch is a request too. `-Dsleep.fixed=true` brings the fixed sleeps back.
+- **Loops keep their timeout.** A loop that checks its own condition with `trySleep` as interval
+  (20 x 500 ms and the like) lost most of its timeout when each sleep returned early; those 13 loops
+  use `trySleepFixed`.
+- **Long sleeps that only waited for a refresh** (`MainPage` Session Preferences 10 s,
+  `PurchaseInvoiceHeaderTab.complete` 7.5 s, `Grid.filter` 3.5 s) use `trySleepUntilIdle`, with the
+  old time as limit. The 15 s in `PROe` waits for the costing process and depends on the
+  *Reschedule* bug below; it stays.
+- **Redraws get their own condition.** Clicking a list row and scrolling the Add Payment popup
+  retry until the browser takes them (2 s and 3 s at most); `ListItem.makeRowVisible` no longer
+  sleeps 900 ms first; `OBForm.assertStatusBarFields` waits once, not once per field.
+- With the trace on, each sleep logs the line that asked for it, which is how the costly ones were
+  found.
 
-- Steps 2 to 4 below, measured the same way: run whole suites only to find failures, then re-run
-  the failing classes alone (`run.sh`) to check a fix.
+Every test that passes with fixed sleeps passes with the changes. What fails, fails in both:
+`SALb`, `SALc`, `FINd`, `ADMc` (see [selenium-regression.md](selenium-regression.md)).
+
+Unstable, not shown to come from the changes:
+
+- Chrome lost its session (*invalid session id*, "browser has closed the connection") now and
+  then, in full and single runs, at different points, with no Chrome crash dump; it happened with
+  fixed sleeps too. Likely this Mac with Chrome 158 and Selenium 3.141; CI runs Firefox on Linux.
+- `PROe` once read an empty storage bin right after *Create Lines From*; alone it passed 3 of 3.
+- `PROb` fails now and then in both modes.
+
+Left to do:
+
+- Step 4 (implicit wait), after counting failed lookups; and the explicit waits poll every 500 ms
+  (about 1 min). Expected end: 21-23 min.
+- A full run with the skin with every change.
 - Linux with Firefox 102 ESR before the Jenkins job.
+
+How it was measured: `verify/selenium/bench.sh` (rows in `verify/selenium/bench.tsv`) runs whole
+suites from a reset database with the Sleep trace on, only to find failures; a failing class is then
+re-run alone with `run.sh` to check a fix.
 
 ## How
 
