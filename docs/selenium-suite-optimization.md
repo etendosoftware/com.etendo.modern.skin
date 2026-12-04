@@ -35,7 +35,7 @@ settled". Replace the bare `Thread.sleep` with a poll, every 100 ms, that return
 is idle, never waiting longer than the original time:
 
 - no SmartClient request in flight: `isc.RPCManager.requestsArePending()` is false;
-- no grid fetching: the `isFetching`-style check the suite already uses in `Grid` / `OBGrid`;
+- no grid fetching: `isFetchingData()`, which the suite already asks in `Grid.waitUntilLoaded`;
 - the document and any classic popup frame are `readyState == 'complete'`.
 
 Keep a short floor (100-200 ms) so a redraw that follows the request still lands. This changes one
