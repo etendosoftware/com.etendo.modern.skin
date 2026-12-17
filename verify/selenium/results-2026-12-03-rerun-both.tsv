@@ -1,0 +1,14 @@
+15:04	skin	SALaOrderToInvoiceTest	206.819	FAIL	org.openqa.selenium.ElementNotInteractableException: element not interactable at app//com.openbravo.test.integration.erp.testsuites.smoke.sales.SALaOrderToInvoiceTest.testCreateSalesOrderGoodsShipmentAndSalesInvoice(SALaOrderToInvoiceTest.java:354)
+15:08	skin	PROeOrderToLandedCostTest	198.457	FAIL	org.openqa.selenium.WebDriverException: Build info: version: '3.141.59', revision: 'e82be7d358', time: '2018-11-14T08:25:53' at app//com.openbravo.test.integration.erp.testsuites.smoke.procurement.PROeOrderToLandedCostTest.PROe_createPurchaseOrderReceiptAndLandedCost(PROeOrderToLandedCostTest.java:289)
+15:10	skin	ADMaSetupUserAndRoleTest	154.637	PASS	
+15:11	skin	ADMbSetupProductTest	61.191	FAIL	org.openqa.selenium.TimeoutException: Expected condition failed: waiting for com.openbravo.test.integration.erp.modules.client.application.gui.MainPage$1@3f985a at app//com.openbravo.test.integration.erp.testscripts.OpenbravoERPTest.login(OpenbravoERPTest.java:250)
+15:12	skin	FINbInvoiceToPaymentTest	61.247	FAIL	org.openqa.selenium.TimeoutException: Expected condition failed: waiting for com.openbravo.test.integration.erp.modules.client.application.gui.MainPage$1@6bbe50 at app//com.openbravo.test.integration.erp.testscripts.OpenbravoERPTest.login(OpenbravoERPTest.java:250)
+15:15	skin	FINcFinancialAccountAddTransactionTest	136.125	PASS	
+15:17	skin	FINeManualReconciliationTest	122.605	FAIL	org.openqa.selenium.TimeoutException: Expected condition failed: waiting for com.openbravo.test.integration.erp.modules.client.application.gui.OBClassicPopUp$$L at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINeManualReconciliationTest.reconciliationShouldBeReconciled(FINeManualReconciliationTest.java:218)
+15:21	noskin	SALaOrderToInvoiceTest	241.421	PASS	
+15:25	noskin	PROeOrderToLandedCostTest	238.77	PASS	
+15:27	noskin	ADMaSetupUserAndRoleTest	143.276	PASS	
+15:30	noskin	ADMbSetupProductTest	162.71	PASS	
+15:32	noskin	FINbInvoiceToPaymentTest	109.057	PASS	
+15:34	noskin	FINcFinancialAccountAddTransactionTest	126.935	PASS	
+15:36	noskin	FINeManualReconciliationTest	134.021	PASS	

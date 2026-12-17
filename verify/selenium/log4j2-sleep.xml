@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ETP-6564: log every Sleep.trySleep of the Selenium suite, nothing else. -->
+<Configuration>
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT" follow="true">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5p %c{1} - %m%n%ex"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Logger name="com.openbravo.test.integration.selenium.Sleep" additivity="false" level="trace">
+      <AppenderRef ref="Console"/>
+    </Logger>
+    <Root level="error">
+      <AppenderRef ref="Console"/>
+    </Root>
+  </Loggers>
+</Configuration>
