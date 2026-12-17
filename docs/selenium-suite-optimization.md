@@ -37,8 +37,10 @@ The four smoke suites, run as CI does, without the skin, local, Chrome 158, test
 | Step 1 | 29.1 min | mean of 3 runs |
 | Steps 1 to 3 | **24.0 min** | **-39 %**, 1 run |
 
-With the skin, step 1 alone took 16-33 % off each passing test (1 run, against the 2026-12-03
-times); steps 2 and 3 were not run with the skin.
+With the skin and every change (2026-12-17, Chrome 159 with chromedriver 158, 1 run): 30.3 min.
+Every test that passes without the skin passes with it. `FINb` and `PROb` failed in that run at
+the Add Payment popup, the same point as `SALb`; alone, `FINb` passed 3 of 3 and `PROb` 2 of 3,
+as unstable as before.
 
 What changed in the suite:
 
@@ -75,7 +77,6 @@ Left to do:
 
 - Step 4 (implicit wait), after counting failed lookups; and the explicit waits poll every 500 ms
   (about 1 min). Expected end: 21-23 min.
-- A full run with the skin with every change.
 - Linux with Firefox 102 ESR before the Jenkins job.
 
 How it was measured: `verify/selenium/bench.sh` (rows in `verify/selenium/bench.tsv`) runs whole
