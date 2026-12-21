@@ -230,8 +230,14 @@ card with its seven second countdown (Classic shows the message inside the card 
 
 **To withdraw it**: delete `LoginSignInProvider.java` and, if they are no longer wanted,
 `etendo-skin-login.css`, `etendo-skin-login.js` and `images/login/` with it. The page returns to
-stock and nothing else in the module refers to them. This integration is not approved for production until it has been seen working on a real
-instance.
+stock and nothing else in the module refers to them.
+
+**Validated on a real instance** (ETP-5921, 2026-12-21): Etendo 27.1.0 behind Apache 2.4. Both files
+are served with `ETag` and `Last-Modified`, and the page looks as designed in its five states (first
+load, wrong password, locked user, expired password, successful login) in Chrome and WebKit at 1920,
+1440 and 1120px. The ids the Selenium suite drives (`user`, `password`, `buttonOK`) are kept. Not
+covered there: the sign-in buttons of an SSO provider (that instance has none configured) and
+Firefox. The integration is approved for production.
 
 ## Core changes
 
