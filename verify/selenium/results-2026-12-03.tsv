@@ -1,0 +1,42 @@
+12:06	noskin	PROaOrderToInvoiceTest	256.904	PASS	
+12:10	noskin	PRObOrderAndPaymentToInvoiceTest	240.249	PASS	
+12:12	noskin	PROcPurchaseInvoiceAddPaymentTest	110.237	PASS	
+12:13	noskin	PROdRequisitionToOrderTest	74.56	PASS	
+12:17	noskin	PROeOrderToLandedCostTest	241.577	PASS	
+12:22	skin	PROaOrderToInvoiceTest	269.018	PASS	
+12:26	skin	PRObOrderAndPaymentToInvoiceTest	256.818	PASS	
+12:28	skin	PROcPurchaseInvoiceAddPaymentTest	123.859	PASS	
+12:29	skin	PROdRequisitionToOrderTest	76.839	PASS	
+12:31	skin	PROeOrderToLandedCostTest	116.137	FAIL	java.lang.AssertionError: storageBin at com.openbravo.test.integration.erp.testsuites.smoke.procurement.PROeOrderToLandedCostTest.PROe_createPurchaseOrderReceiptAndLandedCost(PROeOrderToLandedCostTest.java:275)
+12:35	skin	PROeOrderToLandedCostTest	196.043	FAIL	org.openqa.selenium.WebDriverException: Build info: version: '3.141.59', revision: 'e82be7d358', time: '2018-11-14T08:25:53' at app//com.openbravo.test.integration.erp.testsuites.smoke.procurement.PROeOrderToLandedCostTest.PROe_createPurchaseOrderReceiptAndLandedCost(PROeOrderToLandedCostTest.java:289)
+12:39	noskin	PROeOrderToLandedCostTest	242.31	PASS	
+12:44	noskin	ADMaSetupUserAndRoleTest	165.328	PASS	
+12:49	noskin	ADMbSetupProductTest	248.426	PASS	
+12:50	noskin	ADMcSetupBusinessPartnerTest	66.367	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. Could not find Sequence for: EM_Etgo_Identifier at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMcSetupBusinessPartnerTest.businessPartnerShouldBeSetUp(ADMcSetupBusinessPartnerTest.java:186)
+12:50	skin	ADMaSetupUserAndRoleTest	35.539	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. A user with the same name already exists. Enter a different name for this user at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMaSetupUserAndRoleTest.userAndRoleShouldBeSetUp(ADMaSetupUserAndRoleTest.java:156)
+12:51	skin	ADMbSetupProductTest	41.653	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. There is already a Price List with the same (Client, Organization, Name). (Client, Orga at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMbSetupProductTest.productShouldBeSetUp(ADMbSetupProductTest.java:287)
+12:52	skin	ADMcSetupBusinessPartnerTest	27.952	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. There is already a Payment Terms with the same (Client, Organization, Name). (Client, O at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMcSetupBusinessPartnerTest.businessPartnerShouldBeSetUp(ADMcSetupBusinessPartnerTest.java:172)
+12:55	noskin	FINaPaymentProposalTest	217.703	PASS	
+12:57	noskin	FINbInvoiceToPaymentTest	109.028	PASS	
+12:59	noskin	FINcFinancialAccountAddTransactionTest	134.781	PASS	
+13:02	noskin	FINdFinancialAccountAddPaymentTest	181.928	FAIL	org.openqa.selenium.TimeoutException: Expected condition failed: waiting for com.openbravo.test.integration.erp.modules.userinterface.smartclient.gui.Canvas$3@3 at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINdFinancialAccountAddPaymentTest.paymentShouldBeAddedInFinancialAccount(FINdFinancialAccountAddPaymentTest.java:240)
+13:03	noskin	FINeManualReconciliationTest	55.214	FAIL	org.openqa.selenium.ElementNotInteractableException: element not interactable at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINeManualReconciliationTest.reconciliationShouldBeReconciled(FINeManualReconciliationTest.java:218)
+13:07	skin	FINaPaymentProposalTest	232.897	PASS	
+13:09	skin	FINbInvoiceToPaymentTest	91.221	FAIL	org.openqa.selenium.JavascriptException: javascript error: Cannot read properties of null (reading 'getLocator') at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINbInvoiceToPaymentTest.salesInvoicePaymentShouldBeAdded(FINbInvoiceToPaymentTest.java:218)
+13:11	skin	FINcFinancialAccountAddTransactionTest	127.798	FAIL	org.openqa.selenium.ElementNotInteractableException: element not interactable at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINcFinancialAccountAddTransactionTest.transactionShouldBeAddedInFinancialAccount(FINcFinancialAccountAddTransactionTest.java:259)
+13:14	skin	FINdFinancialAccountAddPaymentTest	192.158	FAIL	org.openqa.selenium.TimeoutException: Expected condition failed: waiting for com.openbravo.test.integration.erp.modules.userinterface.smartclient.gui.Canvas$3@6 at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINdFinancialAccountAddPaymentTest.paymentShouldBeAddedInFinancialAccount(FINdFinancialAccountAddPaymentTest.java:240)
+13:17	skin	FINeManualReconciliationTest	152.62	PASS	
+13:19	skin	FINbInvoiceToPaymentTest	121.782	PASS	
+13:22	skin	FINcFinancialAccountAddTransactionTest	145.909	PASS	
+13:23	skin	FINeManualReconciliationTest	76.043	FAIL	org.openqa.selenium.WebDriverException: org.openqa.selenium.NoSuchSessionException: invalid session id at app//com.openbravo.test.integration.erp.testsuites.smoke.financial.FINeManualReconciliationTest.reconciliationShouldBeReconciled(FINeManualReconciliationTest.java:218)
+13:48	noskin	FINbInvoiceToPaymentTest	1513.983	PASS	
+14:08	noskin	FINcFinancialAccountAddTransactionTest	1203.629	PASS	
+14:11	noskin	FINeManualReconciliationTest	141.727	PASS	
+14:15	skin	ADMaSetupUserAndRoleTest	174.139	PASS	
+14:20	skin	ADMbSetupProductTest	340.306	FAIL	org.openqa.selenium.WebDriverException: org.openqa.selenium.NoSuchElementException: //autoID[Class=VLayout||index=4||length=14||classIndex=0||classLength=1]/mem at app//com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMbSetupProductTest.productShouldBeSetUp(ADMbSetupProductTest.java:327)
+14:22	skin	ADMcSetupBusinessPartnerTest	70.957	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. Could not find Sequence for: EM_Etgo_Identifier at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMcSetupBusinessPartnerTest.businessPartnerShouldBeSetUp(ADMcSetupBusinessPartnerTest.java:186)
+14:25	noskin	ADMaSetupUserAndRoleTest	165.687	PASS	
+14:29	noskin	ADMbSetupProductTest	249.558	PASS	
+14:30	noskin	ADMcSetupBusinessPartnerTest	66.59	FAIL	java.lang.AssertionError: Error message: <b>Error</b><br/>Saving failed. Could not find Sequence for: EM_Etgo_Identifier at com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMcSetupBusinessPartnerTest.businessPartnerShouldBeSetUp(ADMcSetupBusinessPartnerTest.java:186)
+14:34	skin	ADMaSetupUserAndRoleTest	176.987	FAIL	org.openqa.selenium.WebDriverException: org.openqa.selenium.NoSuchElementException: //autoID[Class=VLayout||index=4||length=17||classIndex=0||classLength=1]/mem at app//com.openbravo.test.integration.erp.testsuites.smoke.masterdata.ADMaSetupUserAndRoleTest.userAndRoleShouldBeSetUp(ADMaSetupUserAndRoleTest.java:197)
+14:39	skin	ADMbSetupProductTest	322.637	PASS	

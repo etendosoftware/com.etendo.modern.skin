@@ -1082,7 +1082,16 @@
     for (i = 0; i < members.length; i++) {
       inner = members[i].getMembers && members[i].getMembers()[0];
       if (inner && inner.getClassName() === 'OBApplicationMenuButton') {
-        members[i].hide();
+        // Collapsed rather than hidden: the menu still opens from it (showMenu), and the Selenium
+        // suite waits for the button to be drawn and visible before it opens the menu to launch a
+        // window. 1px, not 0: a layout does not draw a member 0px wide.
+        // The top bar sizes its members again after this (wide pills) and hides the ones too narrow
+        // to use (etendo-skin-topbar.js), so width and visibility are pinned.
+        members[i].setOverflow('hidden');
+        members[i].setOpacity(0);
+        members[i].setWidth(1);
+        members[i].setWidth = function () {};
+        members[i].hide = function () {};
         return;
       }
     }
