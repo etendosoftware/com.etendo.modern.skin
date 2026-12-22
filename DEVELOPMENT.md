@@ -83,6 +83,44 @@ configuration*.
 Test every visual change at least with the skin **on** and with `ETMSK_Enabled = N`: off must
 give the stock look back with nothing left behind.
 
+## Checking a core upgrade
+
+The skin relies on names inside Core and SmartClient that Core does not promise to keep, so a core
+upgrade is the likeliest way for it to break without an error. Run this on every core release, and
+before telling a customer they can upgrade with the skin on (ETP-5935).
+
+1. **Read what changed in Core's UI.** In the `etendo_core` clone, between the release the skin was
+   last checked on and the new one:
+
+   ```bash
+   git diff --stat <old> <new> -- 'modules_core/*/web/**/*.js' \
+     'src/org/openbravo/erpCommon/security/Login.*' \
+     'src/org/openbravo/erpCommon/security/SignInProvider.java' \
+     'modules_core/org.openbravo.client.kernel/src' 'modules_core/*/src/**/*.ftl'
+   ```
+
+   For every changed function, class or element id, search [docs/core-contract.md](docs/core-contract.md).
+   A match is a hook to look at before anything else; its last column says what breaks.
+2. **Upgrade the local instance** the usual way, then `./gradlew update.database smartbuild` and
+   restart Tomcat. `update.database` puts the system-level `ETMSK_*` preferences back to their seeds.
+3. **Run the checks:**
+   - `node verify/check-source.mjs`: the gates, including that every hook is in the contract.
+   - `node verify/smoke.mjs --channel chrome`: login, side panel, a window, a save and the seams
+     a core upgrade is most likely to move (see [verify/README.md](verify/README.md)). Every check
+     must hold.
+   - Optionally, the Selenium smoke suites with and without the skin
+     ([docs/selenium-regression.md](docs/selenium-regression.md)), when the upgrade touched grids,
+     forms or the toolbar.
+4. **Look at it** with the skin on and with `ETMSK_Enabled = N`: workspace and boot screen, side
+   panel and top bar, a grid, a form with sections, the toolbar and its Actions menu, a pick and
+   execute popup, a classic report, the login page.
+5. **Record the result** on the core release's task: the two versions, the changed hooks if any,
+   the checks. A breakage is a Bug under the skin's epic.
+
+Last checked: Core 26.2.10 to 26.3.2 (`develop` of 2026-12-03), on 2026-12-22. Three UI files
+changed (`ob-standard-view.js`, `ob-toolbar.js`, the Add Payment grid), none of them in a hooked
+function; smoke 14/14.
+
 ## Performance
 
 The benchmark lives in `com.etendorx.workspace-ui`, `playwright-tests/perf/`:
