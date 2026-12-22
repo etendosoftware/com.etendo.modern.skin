@@ -534,6 +534,14 @@ class or `--sk-*` token a UIKit view reads is changed.
   columns matter is chosen from the interface by the team and the users. The user's choices win and live in `localStorage`, per user, role and tab: fields
   and sections under `etskin.fields.v1.*`, columns under `etskin.columns.v1.*`. They do not follow the
   user to another browser. Reset returns the tab to its first selection.
+- **Saved views (ETP-5940).** To keep columns across browsers, save a view with Classic's Manage
+  Views, which stores it on the server. While a saved view is applied to the window (picked, or
+  opened as the default view) it owns the columns: the Columns menu shows and changes the grid as it
+  is, never applies or writes `localStorage`, and its Reset applies the saved view again (its sort
+  and filter too). Saving the view stores the columns on screen. The Standard View hands the columns
+  back to the choice kept in the browser. Saved views need a professional licence; without one the
+  menu works per browser only. The **form fields** hidden with the Fields menu are not part of a
+  saved view and stay per browser.
 - **Form sections.** The new UI draws each section as a white card with an icon and a chevron.
   A section's fields are rows of the form's one table, so nothing can wrap them; the section
   header becomes the card's head instead - a rounded, outlined white band with a glyph before the

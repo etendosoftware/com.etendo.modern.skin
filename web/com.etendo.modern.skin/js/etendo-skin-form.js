@@ -478,8 +478,8 @@
  * the grey of the approved bars and the window is one white sheet.
  *
  * WHERE THE CHOICE LIVES. In localStorage, keyed by user, role and tab, so it survives closing and
- * reopening the window in this browser. It does not follow the user to another browser or device:
- * that needs the server-side store, which is the next step, not this one. The native form
+ * reopening the window in this browser. It does not follow the user to another browser or device;
+ * for the columns, a saved view of Classic does (Manage Views, see savedViewApplied). The native form
  * personalization is deliberately not used - this installation's licence makes Core skip it - and
  * its button, which here only answers with the licence notice, gives way to the Fields menu.
  *
@@ -529,6 +529,8 @@
     ]
   };
   var COLUMN_STORE = 'etskin.columns.v1';
+  // The personalization id Core gives its Standard View, the window as it comes with no saved view.
+  var STANDARD_VIEW_ID = 'dummyId';
   // The new UI's table, measured from workspace-ui: a dense 32px row under a 32px header. The row
   // follows the density preference (etendo-skin.js, windowRow); 32px is comfortable.
   var ROW_HEIGHT = 32;
@@ -1243,6 +1245,18 @@
     }
   }
 
+  /*
+   * A saved view of Classic (Manage Views) keeps the grid's columns on the server, for the user, role
+   * or client it was saved for. While one is applied to the window it owns the columns: the menu
+   * shows and changes the grid as it is and leaves the choice kept in this browser alone, so saving
+   * the view stores what is on screen. The Standard View hands the columns back to that choice. Core
+   * only applies saved views under a professional licence; without one this is never true.
+   */
+  function savedViewApplied(view) {
+    var id = view && view.standardWindow && view.standardWindow.selectedPersonalizationId;
+    return !!id && id !== STANDARD_VIEW_ID;
+  }
+
   // The columns on offer: the grid's own field list, which Core built for this role, without its
   // internal columns - the selection box and the like, whose names start with an underscore.
   function gridColumns(grid) {
@@ -1272,6 +1286,9 @@
   function columnWanted(view, field, choices) {
     var defaults = COLUMN_DEFAULTS[view.tabId];
     var initial = view.viewGrid && view.viewGrid.etskinInitial;
+    if (savedViewApplied(view)) {
+      return !!view.viewGrid.fieldIsVisible(field.name);
+    }
     if (!choices) {
       choices = loadColumnChoices(view);
     }
@@ -1314,7 +1331,7 @@
    * the row is folded for the change and unfolded after, when it lays itself out for the new columns.
    * It is never removed and created again: that leaves the old row's action button behind on the page.
    */
-  function applyColumns(view) {
+  function showColumns(view, wanted) {
     var grid = view && view.viewGrid;
     var show = [];
     var hide = [];
@@ -1324,7 +1341,7 @@
     }
     cols = gridColumns(grid);
     for (i = 0; i < cols.length; i++) {
-      want = columnWanted(view, cols[i]);
+      want = !!wanted(cols[i]);
       if (want !== !!grid.fieldIsVisible(cols[i].name)) {
         (want ? show : hide).push(cols[i].name);
       }
@@ -1346,6 +1363,30 @@
     if (had) {
       setFolded(grid, false);
     }
+  }
+
+  // The choice kept in this browser, unless a saved view owns the columns.
+  function applyColumns(view) {
+    if (savedViewApplied(view)) {
+      return;
+    }
+    showColumns(view, function (field) {
+      return columnWanted(view, field);
+    });
+  }
+
+  // This tab's part of the saved view applied to the window, as Core keeps it after loading or saving.
+  function savedViewTab(view) {
+    var win = view.standardWindow;
+    var pers = win.getClass().personalization;
+    var views = pers && pers.views ? pers.views : [];
+    var i;
+    for (i = 0; i < views.length; i++) {
+      if (views[i].personalizationId === win.selectedPersonalizationId && views[i].viewDefinition) {
+        return views[i].viewDefinition[view.tabId] || null;
+      }
+    }
+    return null;
   }
 
   /*
@@ -1737,6 +1778,13 @@
     if (!field) {
       return;
     }
+    if (savedViewApplied(view)) {
+      showColumns(view, function (col) {
+        return col.name === name ? !view.viewGrid.fieldIsVisible(name) : view.viewGrid.fieldIsVisible(col.name);
+      });
+      refreshMenu('');
+      return;
+    }
     choices = isc.addProperties({}, loadColumnChoices(view));
     choices[name] = !columnWanted(view, field, choices);
     saved = saveColumnChoices(view, choices);
@@ -1781,6 +1829,13 @@
   function showAll() {
     var view = menu.view;
     var fields, choices, i, cols, saved;
+    if (menu.mode === 'columns' && savedViewApplied(view)) {
+      showColumns(view, function () {
+        return true;
+      });
+      refreshMenu('');
+      return;
+    }
     if (menu.mode === 'columns') {
       cols = gridColumns(view.viewGrid);
       choices = isc.addProperties({}, loadColumnChoices(view));
@@ -1805,6 +1860,14 @@
   function reset() {
     var view = menu.view;
     var cleared;
+    if (menu.mode === 'columns' && savedViewApplied(view)) {
+      // Back to the saved view, applied again the way Core applies it (its sort and filter too).
+      if (savedViewTab(view)) {
+        OB.Personalization.applyViewDefinitionToView(view, savedViewTab(view), !!view.isShowingTree);
+      }
+      refreshMenu('');
+      return;
+    }
     if (menu.mode === 'columns') {
       cleared = clearColumnChoices(view);
       applyColumns(view);
@@ -2320,6 +2383,33 @@
           return coreValidateForm.apply(this, arguments);
         };
       }
+    }
+
+    /*
+     * Saved views (ETP-5940). Core applies one to a window when it opens (the default view) or when
+     * the user picks it. After the Standard View the choice kept in this browser is applied again;
+     * after a saved view nothing is (applyColumns steps aside), and an open Columns menu is refreshed.
+     */
+    if (OB.Personalization && OB.Personalization.applyViewDefinition) {
+      var coreApplyView = OB.Personalization.applyViewDefinition;
+      OB.Personalization.applyViewDefinition = function (persId, viewDefinition, standardWindow) {
+        var result = coreApplyView.apply(this, arguments);
+        var views, i;
+        try {
+          views = standardWindow && standardWindow.views ? standardWindow.views : [];
+          for (i = 0; i < views.length; i++) {
+            if (views[i].viewGrid && views[i].viewGrid.etskinGoGrid) {
+              applyColumns(views[i]);
+            }
+          }
+          if (menu && menu.mode === 'columns') {
+            refreshMenu('');
+          }
+        } catch (e) {
+          // The grid keeps the view's columns; the menu catches up when it is opened again.
+        }
+        return result;
+      };
     }
 
     if (isc.OBTabSetMain) {
