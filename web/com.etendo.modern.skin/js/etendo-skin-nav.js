@@ -39,7 +39,9 @@
   var NAV_WIDTH = 260;
   var RAIL_WIDTH = 56;
   var COLLAPSE_KEY = 'etskin.nav.collapsed';
-  var RECENT_LIST = 'UINAVBA_MenuRecentList';
+  // The list the workspace's Recent Views showed: every view opened, from the menu, Quick Launch, a
+  // link or an alert. UINAVBA_MenuRecentList only records menu clicks (ETP-6931, NAV-2).
+  var RECENT_LIST = 'OBUIAPP_RecentViewList';
   var RECENT_DOCUMENTS = 'OBUIAPP_RecentDocumentsList';
 
   // The brand head over the panel: the top bar's height, so its hairline meets the bar's floor.
@@ -382,11 +384,25 @@
   }
 
   function recentEntries() {
-    if (!OB.RecentUtilities || !OB.RecentUtilities.getRecentValue) {
-      return [];
-    }
-    var recent = OB.RecentUtilities.getRecentValue(RECENT_LIST);
+    var manager = OB.Layout && OB.Layout.ViewManager && OB.Layout.ViewManager.recentManager;
+    var recent = manager && manager.getRecentValue && manager.getRecentValue(RECENT_LIST);
     return recent && recent.length ? recent : [];
+  }
+
+  // Opens a recent view as the workspace did (ob-myopenbravo.js): an external page in the browser,
+  // a view by its id, anything else as a classic window.
+  function openRecentView(recent) {
+    if (recent.viewId && recent.openLinkInBrowser && recent.viewId === 'OBExternalPage') {
+      window.open(recent.contentsURL.indexOf('://') === -1 ? 'http://' + recent.contentsURL
+        : recent.contentsURL);
+    } else if (recent.viewId) {
+      if (recent.command === 'NEW') {
+        recent.command = 'DEFAULT';
+      }
+      OB.Layout.ViewManager.openView(recent.viewId, recent);
+    } else {
+      OB.Layout.ViewManager.openView('OBClassicWindow', recent);
+    }
   }
 
   // The records last opened in a form, the list the workspace's Recent Documents showed. Core keeps
@@ -1024,7 +1040,7 @@
       var recent = recentEntries()[Number(chip.getAttribute('data-r'))];
       if (recent) {
         markCurrent(null);
-        delegateClick({ recentObject: recent, title: recent.tabTitle });
+        openRecentView(recent);
         refreshRecents();
       }
       return;
@@ -1201,7 +1217,7 @@
     // Opening a record adds it to the recent documents; core announces it through the store.
     if (OB.PropertyStore && OB.PropertyStore.addListener) {
       OB.PropertyStore.addListener(function (name) {
-        if (name === RECENT_DOCUMENTS) {
+        if (name === RECENT_DOCUMENTS || name === RECENT_LIST) {
           refreshRecents();
         }
       });

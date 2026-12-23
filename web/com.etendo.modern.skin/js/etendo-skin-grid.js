@@ -317,13 +317,26 @@
    * OB.Utilities.openDirectView with the field's own refColumnName, targetEntity and id, and a grid
    * field carries the same three. So a reference cell becomes a link only where that call can be
    * made, and the click makes exactly that call - never a blue word that does nothing.
+   *
+   * The same conditions as the form's link (OBViewForm.getTitleHTML): only to an entity the role can
+   * open (OB.AccessibleEntities) and never for the parent field, which the parent view already shows.
+   * Group headers and summary rows carry counts and totals, not ids (ETP-6931, GRID-2, GRID-6).
    */
   var FK_CLASS = 'etskin-fk';
 
   function linkable(grid, field, record) {
-    return !!(field && field.fkField && field.targetEntity && record && record[field.name] &&
+    return !!(field && field.fkField && field.targetEntity && !field.parentProperty && record &&
+      record[field.name] && !record.groupMembers && !record[grid.groupSummaryRecordProperty] &&
+      !record[grid.gridSummaryRecordProperty] && OB.AccessibleEntities &&
+      OB.AccessibleEntities[field.targetEntity] &&
       grid.view && grid.view.standardWindow && grid.view.standardWindow.windowId &&
       OB.Utilities && OB.Utilities.openDirectView);
+  }
+
+  // Ctrl, Shift or Cmd on a click selects rows; the link is for a plain click (ETP-6931, GRID-3).
+  function modifierDown() {
+    var eh = isc.EH;
+    return !!(eh && (eh.ctrlKeyDown() || eh.shiftKeyDown() || (eh.metaKeyDown && eh.metaKeyDown())));
   }
 
   function fkTarget() {
@@ -448,7 +461,9 @@
         }
         var value = originalCell.apply(this, arguments);
         var field = this.fields[fieldNum];
-        if (value && !this.isEditingRow && linkable(this, field, record)) {
+        // Not in the row being edited inline: its cells are editors, or values the user is changing
+        // (ETP-6931, GRID-1).
+        if (value && recordNum !== this.getEditRow() && linkable(this, field, record)) {
           return '<span class="' + FK_CLASS + '">' + value + '</span>';
         }
         return value;
@@ -457,7 +472,8 @@
       cellClick: function (record, rowNum, colNum) {
         var field = this.getField(colNum);
         try {
-          if (linkable(this, field, record) && fkTarget()) {
+          if (linkable(this, field, record) && rowNum !== this.getEditRow() && !modifierDown() &&
+              fkTarget()) {
             OB.Utilities.openDirectView(this.view.standardWindow.windowId, field.refColumnName,
               field.targetEntity, record[field.name], field.id);
             return false;

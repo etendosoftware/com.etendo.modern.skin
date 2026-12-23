@@ -519,7 +519,10 @@
           }
         }
         mark(byType[VIEW[i]], 'right', classes, width);
-        if (byType[VIEW[i]].etskinStateful) {
+        // Stock kept these icons in leftMembers, where Core calls their updateState on every refresh:
+        // Personalize Form disables itself under OBUIAPP_WindowPersonalization_Override = N and
+        // Manage Views when there is nothing to show (ETP-6931, TB-3). Moved, they are refreshed here.
+        if (byType[VIEW[i]].etskinStateful || byType[VIEW[i]].updateState) {
           toolbar.etskinStateful = (toolbar.etskinStateful || []).concat([byType[VIEW[i]]]);
         }
         right.push(inert(byType[VIEW[i]]));
@@ -689,8 +692,8 @@
           try {
             withdrawActionButtons(this);
             restamp(this);
-            // Stock refreshes only the left members. A view button that depends on the state of the
-            // view asks for the same refresh by carrying etskinStateful; no stock button does.
+            // Stock refreshes only the left members; the view icons moved to the right get the same
+            // refresh here (arrange collects them in etskinStateful).
             for (k = 0; this.etskinStateful && k < this.etskinStateful.length; k++) {
               if (this.etskinStateful[k].updateState) {
                 this.etskinStateful[k].updateState();

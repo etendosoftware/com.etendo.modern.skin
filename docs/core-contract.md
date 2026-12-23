@@ -130,7 +130,7 @@ called on that path.
 | Class | Property | Where |
 | --- | --- | --- |
 | `Canvas` | `showCustomScrollbars: false` | `:451` |
-| `OBGrid` | `editFailedCSSText: ''` (the stock skin's inline solid red on a cell that failed validation; the `Error` classes take over, ETP-6434) | `:457` |
+| `OBViewGrid` | `editFailedCSSText: ''` (the stock skin's inline solid red on a cell that failed validation; the `Error` classes take over, ETP-6434). Window grids only: pick and execute grids keep it, they set no `Error` class (ETP-6931) | `:457` |
 | `OBViewGrid` | `cellHeight`, `recordComponentHeight` | `:459` |
 | `OBTabSetMain` | `tabBarThickness`; `showTabScroller: false`, `showTabPicker: false` (the strip scrolls sideways instead, see the `wheel` row below) | `:474` |
 | `OBTabSetChild` | `showTabScroller: false`, `showTabPicker: false` | `:479` |
@@ -160,7 +160,7 @@ its stock size.
 | `OB.I18N.labels` | all scripts | Core's own labels and the `ETMSK_L_*` messages. |
 | `OB.Layout.ViewManager.recentManager.getRecentValue('OBUIAPP_RecentDocumentsList')`, `OB.Layout.ViewManager.openView(viewId, recent, null, true)` | `etendo-skin-nav.js:384, 958` | Recent Documents in the side panel, opened as Core's workspace opened them (`id = targetTabId`, `command = 'DEFAULT'`). | No Recent Documents section, or a chip that does nothing. |
 | `OB.PropertyStore.addListener` | `etendo-skin-nav.js:1073` | Redraws the recents when `OBUIAPP_RecentDocumentsList` changes. | The list updates only on the next open from the panel. |
-| `OB.RecentUtilities.getRecentValue` | `etendo-skin-nav.js:376` | Recent views in the side panel. |
+| `OB.Layout.ViewManager.recentManager.getRecentValue('OBUIAPP_RecentViewList')`, `OB.Layout.ViewManager.openView` | `etendo-skin-nav.js` | Recent views in the side panel: the workspace's own list (every view opened), opened as `ob-myopenbravo.js` opens it (ETP-6931). |
 | `OB.Constants.IDENTIFIER` | `etendo-skin-topbar.js:323` | The record crumb in the title. |
 | `OB.Utilities.openDirectView` | `etendo-skin-grid.js:458` | Reference cells as links. |
 | `isc.OBStandardView.STATE_TOP_MAX`, `view.setHalfSplit` | `etendo-skin-form.js:370, 382` | Splitting the window when the lines open. |

@@ -146,8 +146,36 @@
     }
   }
 
+  /*
+   * A colour the browser cannot parse is kept by a custom property all the same and only fails where
+   * it is used: a typo in ink left the New and Save pills transparent under white text. As the README
+   * promises, one bad colour leaves the whole theme at its defaults (ETP-6931, SHELL-2). A key is a
+   * colour when the shipped palette gives it a hex value, or when it is one of the PALETTE_KEYS.
+   */
+  function validOverrides(overrides) {
+    var defaults = PRESETS.etendoNext;
+    var key, value;
+    if (typeof CSS === 'undefined' || !CSS.supports) {
+      return overrides;
+    }
+    for (key in overrides) {
+      if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+        value = overrides[key];
+        if (value && ((typeof defaults[key] === 'string' && defaults[key].charAt(0) === '#') ||
+            Object.prototype.hasOwnProperty.call(PALETTE_KEYS, key)) &&
+            (typeof value !== 'string' || !CSS.supports('color', value))) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('Etendo Modern Skin: ETMSK_Theme ignored, "' + key + '" is not a colour', value);
+          }
+          return {};
+        }
+      }
+    }
+    return overrides;
+  }
+
   function resolveTokens() {
-    var overrides = themeOverrides();
+    var overrides = validOverrides(themeOverrides());
     var preset = PRESETS[overrides.preset] || PRESETS.etendoNext;
     var tokens = {};
     var key;
@@ -689,7 +717,10 @@
     // The stock skin paints a field that failed validation with inline CSS - solid red fill and red
     // rules - which outranks every class and turned the cell into a red block under the pointer.
     // Without it the cell keeps its Error class, which the stylesheet tints in every state.
-    addProperties('OBGrid', { editFailedCSSText: '' });
+    // Only the window grids: they mark the cell with the Error class instead. A pick and execute grid
+    // (Add Payment, Create Lines From) does not, and lost its only mark of a wrong cell (ETP-6931,
+    // SHELL-1).
+    addProperties('OBViewGrid', { editFailedCSSText: '' });
 
     addProperties('OBViewGrid', {
       cellHeight: density.cellHeight,
