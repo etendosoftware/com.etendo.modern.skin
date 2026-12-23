@@ -69,6 +69,15 @@
       reveal = el('button', 'etskin-login-reveal');
       reveal.type = 'button';
       reveal.tabIndex = -1;
+      /*
+       * tabIndex is not enough on this page: Core's windowKeyboard.js moves the focus itself on Tab
+       * and Enter, and takes every BUTTON as focusable. Its hook for custom elements keeps the eye out
+       * of that walk, so Tab goes from User Name to Password and from Password to Log In, and Enter
+       * never lands on the eye (ETP-6931, LOGIN-1, LOGIN-2).
+       */
+      reveal.focusLogic = function (action) {
+        return action === 'mustBeIgnored' || action === 'mustBeJumped';
+      };
       reveal.setAttribute('aria-pressed', 'false');
       reveal.setAttribute('aria-label', TEXT.show);
       reveal.addEventListener('click', function () {
@@ -76,7 +85,13 @@
         input.type = shown ? 'text' : 'password';
         reveal.setAttribute('aria-pressed', shown ? 'true' : 'false');
         reveal.setAttribute('aria-label', shown ? TEXT.hide : TEXT.show);
-        input.focus();
+        // Through Core when it is there: its mousedown made the eye its focused element, and Enter in
+        // the field only logs in once Core knows the field has the focus again (LOGIN-3).
+        if (typeof window.setWindowElementFocus === 'function') {
+          window.setWindowElementFocus(input);
+        } else {
+          input.focus();
+        }
       });
       field.appendChild(reveal);
     }

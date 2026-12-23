@@ -197,7 +197,19 @@
    * rightMembers, and a canvas this file adds may have no shortcut to disable. A pair of
    * no-ops there is cheaper - and far less brittle - than teaching that loop about this file.
    */
+  /*
+   * The view icons sit in rightMembers, where Core expects process buttons only. Core walks that list
+   * itself in OBStandardWindow.setWindowSettings and reads button.contextView.tabId with no guard
+   * (non-accessible processes, Tab Access): without a contextView it threw and skipped the rest of
+   * the role's window settings (ETP-6931, TB-1). A context of no tab matches no tab and no view, so
+   * Core passes over the icons there and in refreshCustomButtonsView alike.
+   */
+  var NO_CONTEXT = {};
+
   function inert(canvas) {
+    if (!canvas.contextView) {
+      canvas.contextView = NO_CONTEXT;
+    }
     if (!canvas.disableShortcut) {
       canvas.disableShortcut = function () {};
     }
@@ -329,7 +341,23 @@
    * browser already holds - which is what refreshCustomButtonsView is for. The framework does the
    * same thing on every record and selection change, so this normally confirms what is already
    * there; it is what makes the first open of a window, before anything has changed, right too.
+   *
+   * Only for one record. refreshCustomButtonsView knows nothing of Core's other rules - every button
+   * hidden with no record selected, the multi-record rule with several, hidden while the form has
+   * errors - so in those cases the state Core's own refresh left stands (ETP-6931, TB-2: two orders
+   * selected offered a document action that runs on one).
    */
+  function singleRecord(context) {
+    var grid = context.isShowingTree ? context.treeGrid : context.viewGrid;
+    var form = context.isEditingGrid && context.viewGrid.getEditForm ? context.viewGrid.getEditForm()
+      : context.viewForm;
+    if (context.isShowingForm || context.isEditingGrid) {
+      return !(form && ((form.hasErrors && form.hasErrors()) ||
+        (form.allRequiredFieldsSet && !form.allRequiredFieldsSet())));
+    }
+    return !!grid && grid.getSelectedRecords().length === 1;
+  }
+
   function refreshState(toolbar, buttons) {
     var seen = [];
     var i, context;
@@ -337,6 +365,9 @@
       context = buttons[i].contextView;
       if (context && seen.indexOf(context) === -1) {
         seen.push(context);
+        if (!singleRecord(context)) {
+          continue;
+        }
         try {
           toolbar.refreshCustomButtonsView(context);
         } catch (e) {

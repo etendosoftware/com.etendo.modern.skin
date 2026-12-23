@@ -541,7 +541,8 @@ class or `--sk-*` token a UIKit view reads is changed.
   and filter too). Saving the view stores the columns on screen. The Standard View hands the columns
   back to the choice kept in the browser. Saved views need a professional licence; without one the
   menu works per browser only. The **form fields** hidden with the Fields menu are not part of a
-  saved view and stay per browser.
+  saved view and stay per browser: when Core reads the form for a saved view or for its form
+  personalization editor, the skin reports them as not hidden (ETP-6931).
 - **Form sections.** The new UI draws each section as a white card with an icon and a chevron.
   A section's fields are rows of the form's one table, so nothing can wrap them; the section
   header becomes the card's head instead - a rounded, outlined white band with a glyph before the

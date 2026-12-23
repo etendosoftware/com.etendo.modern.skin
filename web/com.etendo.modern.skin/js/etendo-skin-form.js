@@ -967,8 +967,10 @@
         item.etskinOwnShow = true;
         item.show = heldShow;
       }
+      // true keeps the item's showIf - its display logic. Without it SmartClient drops showIf for
+      // good and the field shows on records where its logic says hide (ETP-6931, FORM-1).
       if (item.hide) {
-        item.hide();
+        item.hide(true);
       }
       return;
     }
@@ -985,7 +987,7 @@
     // display logic hides it for this record. A hide() leaves the item invisible until something
     // shows it again, so waiting for the form to re-evaluate the logic is not enough.
     if (item.alwaysTakeSpace && item.show && appliesToRecord(item)) {
-      item.show();
+      item.show(true);
     }
   }
 
@@ -2383,6 +2385,34 @@
           return coreValidateForm.apply(this, arguments);
         };
       }
+    }
+
+    /*
+     * The Fields menu hides with Core's own hiddenInForm, and Core copies that flag from the live form
+     * whenever it reads the form for a saved view (Save View) or for its form personalization editor.
+     * A field the skin hid would then be saved as hidden by Core: gone from the Fields menu, and a
+     * required field without a default would leave Save disabled for good, for everyone the view or
+     * personalization reaches (ETP-6931, FORM-2). What Core reads is the form without the skin's
+     * choices; those stay per browser.
+     */
+    if (OB.Personalization && OB.Personalization.getPersonalizationDataFromForm) {
+      var coreFormData = OB.Personalization.getPersonalizationDataFromForm;
+      OB.Personalization.getPersonalizationDataFromForm = function (form) {
+        var result = coreFormData.apply(this, arguments);
+        var fields, item, i;
+        try {
+          fields = result && result.form && result.form.fields ? result.form.fields : [];
+          for (i = 0; i < fields.length; i++) {
+            item = form && form.getItem ? form.getItem(fields[i].name) : null;
+            if (item && item.etskinChooserHidden) {
+              delete fields[i].hiddenInForm;
+            }
+          }
+        } catch (e) {
+          // Core's data stands; the fields the skin hid may be saved as hidden.
+        }
+        return result;
+      };
     }
 
     /*
