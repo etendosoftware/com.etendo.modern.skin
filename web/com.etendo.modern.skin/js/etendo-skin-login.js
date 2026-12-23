@@ -28,6 +28,8 @@
   var TEXT = {
     title: 'Log In',
     subtitle: 'Enter your username and password to continue.',
+    expiredTitle: 'Change Password',
+    expiredSubtitle: 'Your password has expired. Enter a new one to continue.',
     submit: 'Log In',
     divider: 'Or continue with',
     version: 'Version: ',
@@ -99,7 +101,40 @@
     if (window.MutationObserver) {
       new MutationObserver(function () {
         label.firstChild.nodeValue = labelText(input);
-      }).observe(input, { attributes: true, attributeFilter: ['placeholder'] });
+        markHidden(input);
+      }).observe(input, { attributes: true, attributeFilter: ['placeholder', 'style'] });
+    }
+    markHidden(input);
+  }
+
+  /*
+   * login.js hides a field with an inline display: none (the new password until it is needed, the
+   * user name when a password has expired). The stylesheet hides the whole row with :has(), which
+   * browsers before Chrome 105 and Firefox 121 do not know; the class does the same for them
+   * (ETP-6931, LOGIN-9).
+   */
+  function markHidden(input) {
+    var row = input.parentNode && input.parentNode.parentNode;
+    var hidden = input.style.display === 'none';
+    if (!row || row.tagName !== 'DD') {
+      return;
+    }
+    row.className = row.className.replace(/(^|\s)etskin-login-hidden(?=\s|$)/g, '') +
+      (hidden ? ' etskin-login-hidden' : '');
+  }
+
+  // An expired password hides the user name and asks for a new password: the card says so instead
+  // of asking for a user name it no longer shows (ETP-6931, LOGIN-5).
+  function followExpired(heading, subtitle) {
+    var user = document.getElementById('user');
+    function sync() {
+      var expired = !!user && user.style.display === 'none';
+      setText(heading, expired ? TEXT.expiredTitle : TEXT.title);
+      setText(subtitle, expired ? TEXT.expiredSubtitle : TEXT.subtitle);
+    }
+    sync();
+    if (user && window.MutationObserver) {
+      new MutationObserver(sync).observe(user, { attributes: true, attributeFilter: ['style'] });
     }
   }
 
@@ -136,6 +171,7 @@
       subtitle = el('p', 'etskin-login-subtitle');
       subtitle.appendChild(document.createTextNode(TEXT.subtitle));
       heading.parentNode.insertBefore(subtitle, heading.nextSibling);
+      followExpired(heading, subtitle);
     }
 
     setText(document.getElementById('buttonOK'), TEXT.submit);

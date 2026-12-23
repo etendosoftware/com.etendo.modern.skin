@@ -89,10 +89,11 @@
     }
 
     /*
-     * setNewState arrives in that same serialised block, so the form carries its own copy and the
-     * patch further down this file - which is on the prototype - is never the one that runs. It is
-     * wrapped here instead, and only when the instance really does shadow it, so a form built any
-     * other way is left to the prototype and does not get the work done twice.
+     * setNewState arrives in that same serialised block, so every form carries its own copy and a
+     * patch on the prototype never runs (Core's copy does not call up to it). It is wrapped here:
+     * the child pane split after a new record, and the user's field choice back in force when the
+     * form changes state - a field revealed for an error is hidden again once the record is saved
+     * (ETP-6931, FORM-7).
      */
     if (Object.prototype.hasOwnProperty.call(form, 'setNewState')) {
       newState = form.setNewState;
@@ -101,6 +102,10 @@
           var result = newState.apply(this, arguments);
           try {
             laterSplit(this.view, isNew);
+            // The field choice lives in the standard windows' part below; it registers itself here.
+            if (OB.ETSkin && OB.ETSkin.onFormNewState) {
+              OB.ETSkin.onFormNewState(this);
+            }
           } catch (e) {
             // A pane that will not move is a pane in its stock place.
           }
@@ -412,24 +417,6 @@
     }, 0);
   }
 
-  try {
-    var originalNewState = isc.OBViewForm.getPrototype().setNewState;
-    isc.OBViewForm.addProperties({
-      setNewState: function (isNew) {
-        var result = originalNewState.apply(this, arguments);
-        try {
-          laterSplit(this.view, isNew);
-        } catch (e) {
-          // As above.
-        }
-        return result;
-      }
-    });
-  } catch (e) {
-    if (typeof console !== 'undefined' && console.warn) {
-      console.warn('Etendo Modern Skin could not size the child panes', e);
-    }
-  }
 })();
 
 /*
@@ -1052,7 +1039,7 @@
    * collapsed section holding the field is expanded, since a field inside a closed section is as
    * invisible as a hidden one.
    */
-  function revealField(form, name) {
+  function revealField(form, name, noFocus) {
     var item = form && form.getItem ? form.getItem(name) : null;
     var sections, section, current;
     if (!item) {
@@ -1076,6 +1063,9 @@
     }
     form.markForRedraw();
     syncMissingNotice(form.view);
+    if (noFocus) {
+      return;
+    }
     setTimeout(function () {
       try {
         form.focusInItem(name);
@@ -1254,9 +1244,31 @@
    * the view stores what is on screen. The Standard View hands the columns back to that choice. Core
    * only applies saved views under a professional licence; without one this is never true.
    */
+  // Called from each form's own setNewState (the wrapper in the first part of this file).
+  function onFormNewState(form) {
+    if (isGoView(form.view)) {
+      clearForced(form);
+      applyChoices(form);
+    }
+  }
+
   function savedViewApplied(view) {
-    var id = view && view.standardWindow && view.standardWindow.selectedPersonalizationId;
-    return !!id && id !== STANDARD_VIEW_ID;
+    var win = view && view.standardWindow;
+    var id = win && win.selectedPersonalizationId;
+    var pers, views, i;
+    if (!id || id === STANDARD_VIEW_ID) {
+      return false;
+    }
+    // Core keeps the id of a view that was deleted while applied; the choice kept in the browser
+    // takes over again then (ETP-6931, FORM-5).
+    pers = win.getClass().personalization;
+    views = pers && pers.views ? pers.views : [];
+    for (i = 0; i < views.length; i++) {
+      if (views[i].personalizationId === id) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // The columns on offer: the grid's own field list, which Core built for this role, without its
@@ -1356,11 +1368,16 @@
       setFolded(grid, true);
     }
     // One call per direction: both take a list, and each call lays the whole grid out again.
-    if (show.length) {
-      grid.showField(show);
-    }
-    if (hide.length) {
-      grid.hideField(hide);
+    grid.etskinApplying = true;
+    try {
+      if (show.length) {
+        grid.showField(show);
+      }
+      if (hide.length) {
+        grid.hideField(hide);
+      }
+    } finally {
+      grid.etskinApplying = false;
     }
     if (had) {
       setFolded(grid, false);
@@ -1375,6 +1392,35 @@
     showColumns(view, function (field) {
       return columnWanted(view, field);
     });
+  }
+
+  /*
+   * The grid header's own Columns submenu shows and hides columns too. What the user does there is
+   * the same choice as in the skin's menu, so it is kept the same way; otherwise the next change in
+   * the skin's menu put the column back (ETP-6931, FORM-6). Under a saved view the grid is the
+   * truth already and nothing is kept.
+   */
+  function keepGridChoice(view) {
+    var grid = view && view.viewGrid;
+    var choices, cols, i, shown, changed = false;
+    if (!grid || grid.etskinApplying || !grid.etskinGoGrid || savedViewApplied(view)) {
+      return;
+    }
+    choices = isc.addProperties({}, loadColumnChoices(view));
+    cols = gridColumns(grid);
+    for (i = 0; i < cols.length; i++) {
+      shown = !!grid.fieldIsVisible(cols[i].name);
+      if (shown !== columnWanted(view, cols[i], choices)) {
+        choices[cols[i].name] = shown;
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveColumnChoices(view, choices);
+      if (menu && menu.mode === 'columns' && menu.view === view) {
+        refreshMenu('');
+      }
+    }
   }
 
   // This tab's part of the saved view applied to the window, as Core keeps it after loading or saving.
@@ -2104,8 +2150,9 @@
           var i;
           // ponytail: "last own button is the main one" is a convention, not metadata; a process that
           // puts its main action first gets it outlined. Read a flag from the AD if that shows up.
+          // Never Cancel: in a popup Core puts it last (ETP-6931, FORM-3).
           for (i = layout ? layout.length - 1 : -1; !primary && i >= 0; i--) {
-            if (isc.isA.OBFormButton(layout[i])) {
+            if (isc.isA.OBFormButton(layout[i]) && layout[i] !== this.cancelButton) {
               primary = layout[i];
             }
           }
@@ -2150,6 +2197,7 @@
     }
 
     var originalGridDraw = isc.OBViewGrid.getPrototype().draw;
+    var originalFieldState = isc.OBViewGrid.getPrototype().fieldStateChanged;
     isc.OBViewGrid.addProperties({
       draw: function () {
         if (!this.isDrawn() && isGoView(this.view) && this.view.viewGrid === this) {
@@ -2160,6 +2208,17 @@
           }
         }
         return originalGridDraw.apply(this, arguments);
+      },
+      fieldStateChanged: function () {
+        var result = originalFieldState ? originalFieldState.apply(this, arguments) : undefined;
+        try {
+          if (this.view && this.view.viewGrid === this) {
+            keepGridChoice(this.view);
+          }
+        } catch (e) {
+          // The header's change stays on screen; the skin's menu may undo it later, as before.
+        }
+        return result;
       }
     });
 
@@ -2202,10 +2261,11 @@
   }
 
     var originalSetFields = isc.OBViewForm.getPrototype().setFields;
-    var originalGoNewState = isc.OBViewForm.getPrototype().setNewState;
     var originalEditRecord = isc.OBViewForm.getPrototype().editRecord;
     var originalEditNewRecord = isc.OBViewForm.getPrototype().editNewRecord;
     var originalShowErrors = isc.OBViewForm.getPrototype().showErrors;
+    OB.ETSkin.onFormNewState = onFormNewState;
+
     isc.OBViewForm.addProperties({
       setFields: function () {
         var result = originalSetFields.apply(this, arguments);
@@ -2213,16 +2273,6 @@
           applyChoices(this);
         } catch (e) {
           // A form that cannot be narrowed still works: it simply shows every field.
-        }
-        return result;
-      },
-      setNewState: function () {
-        var result = originalGoNewState.apply(this, arguments);
-        try {
-          clearForced(this);
-          applyChoices(this);
-        } catch (e) {
-          // As above.
         }
         return result;
       },
@@ -2373,11 +2423,15 @@
          * required-field error on a field that is now on screen.
          */
         OB.ViewFormProperties.validateForm = function () {
-          var missing, i;
+          var missing, i, autoSaving;
           try {
             missing = isGoView(this.view) ? hiddenMissing(this) : [];
+            // Focus on the first field shown, and none during an autosave: Core runs the pending
+            // action right after a failed autosave and keeps the focus away on purpose (ETP-6931,
+            // FORM-4).
+            autoSaving = !!(this.view && this.view.standardWindow && this.view.standardWindow.isAutoSaving);
             for (i = 0; i < missing.length; i++) {
-              revealField(this, missing[i].name);
+              revealField(this, missing[i].name, autoSaving || i > 0);
             }
           } catch (e) {
             // Core validates either way; at worst the server answers as before.

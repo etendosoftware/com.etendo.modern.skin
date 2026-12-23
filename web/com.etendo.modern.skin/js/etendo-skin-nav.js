@@ -107,7 +107,13 @@
       if (window.name === 'PROCESS' || (window.top && window.top.name === 'PROCESS')) {
         return true;
       }
-      if (window.opener) {
+    } catch (ignored) {
+      // Cross-origin top: nothing to read, and the shapes above already answered for our own frames.
+    }
+    // Opened by the application itself, not by any page: Etendo opened from a portal with
+    // window.open keeps its panel (ETP-6931, NAV-6). A foreign opener throws on read.
+    try {
+      if (window.opener && window.opener.OB && window.opener.OB.Application) {
         return true;
       }
     } catch (ignored) {
@@ -730,9 +736,19 @@
    * of the API that moves it covers every path through one observer, including ones core adds
    * later.
    */
-  function watchTabBar() {
+  function watchTabBar(tries) {
     var bar = document.querySelector('.OBTabBarMain');
-    if (!bar || typeof MutationObserver === 'undefined') {
+    if (typeof MutationObserver === 'undefined') {
+      return;
+    }
+    // Installed from OB.Layout.initialize, before Core draws the layout: the bar is not in the page
+    // yet, so it is looked for again once it is (ETP-6931, NAV-1).
+    if (!bar) {
+      if ((tries || 0) < 50) {
+        setTimeout(function () {
+          watchTabBar((tries || 0) + 1);
+        }, 100);
+      }
       return;
     }
     var scheduleSync = function () {
@@ -777,9 +793,13 @@
     var windowId = pane && pane.windowId ? String(pane.windowId) : null;
     var title = (pane && pane.tabTitle) || (tab && (tab.title || tab.tabTitle));
     var rows = root.querySelectorAll('.etskin-nav-row');
-    var i, labelEl;
-    currentPath = null;
-    if (windowId && menuData) {
+    var i, labelEl, kept;
+    // The entry the user clicked wins over the first one of the same window elsewhere in the menu
+    // (ETP-6931, NAV-4).
+    kept = currentPath && windowId && nodeAt(currentPath) &&
+      String(nodeAt(currentPath).windowId) === windowId ? currentPath : null;
+    currentPath = kept;
+    if (!currentPath && windowId && menuData) {
       currentPath = pathOfWindow(menuData, '', windowId);
     }
     for (i = 0; !currentPath && title && i < rows.length; i++) {
@@ -828,9 +848,18 @@
     if (!node) {
       return;
     }
+    var tabSet = OB.MainView && OB.MainView.TabSet;
+    var before = tabSet && tabSet.getSelectedTab ? tabSet.getSelectedTab() : null;
     markCurrent(row);
     delegateClick(node);
     refreshRecents();
+    // A popup process or a link opened in the browser opens no tab: the mark goes back to the
+    // window on screen (ETP-6931, NAV-3).
+    setTimeout(function () {
+      if (tabSet && tabSet.getSelectedTab && tabSet.getSelectedTab() === before) {
+        syncCurrent();
+      }
+    }, 500);
   }
 
   // ---------------------------------------------------------------- search
@@ -883,7 +912,13 @@
 
   // -------------------------------------------------------------- collapse
 
+  // The panel itself says whether it is collapsed; storage only carries it to the next session.
+  // With storage blocked the toggle could only collapse (ETP-6931, NAV-5).
   function collapsed() {
+    var root = panel();
+    if (root) {
+      return root.className.indexOf('etskin-nav-collapsed') !== -1;
+    }
     try {
       return window.localStorage.getItem(COLLAPSE_KEY) === '1';
     } catch (e) {

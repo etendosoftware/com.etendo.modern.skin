@@ -278,7 +278,8 @@ body {
 }
 
 /* login.js hides the user field and shows the new password field when a password has expired. */
-#layout .login-form dd:has(input[style*="none"]) {
+#layout .login-form dd:has(input[style*="none"]),
+#layout .login-form dd.etskin-login-hidden {
   display: none;
 }
 
@@ -556,6 +557,12 @@ body {
   line-height: 0;
 }
 
+/* Text from a sign-in provider the rules below do not know keeps a readable size (ETP-6931). */
+#layout #sign-in > * {
+  font-size: 14px;
+  line-height: 20px;
+}
+
 /*
  * The divider and the provider row of com.etendoerp.etendorx (SSOLogin), whose inline <style>
  * may land after this sheet, hence the #sign-in in every selector. The new UI's divider reads
@@ -672,7 +679,8 @@ body {
   display: none;
 }
 
-#layout #sign-in .sso-login-button {
+#layout #sign-in .sso-login-button,
+#layout #sign-in button.login-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -692,7 +700,8 @@ body {
   cursor: pointer;
 }
 
-#layout #sign-in .sso-login-button:hover {
+#layout #sign-in .sso-login-button:hover,
+#layout #sign-in button.login-button:hover {
   opacity: 1;
   color: var(--sk-login-contrast);
   background-color: var(--sk-login-dark) !important;

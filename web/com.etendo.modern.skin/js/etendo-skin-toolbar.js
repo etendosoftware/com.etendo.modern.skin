@@ -317,7 +317,29 @@
     });
   }
 
-  function overflowButton(buttons) {
+  /*
+   * A button that spills into the menu never reaches Core's initWidget, which gives every left member
+   * its standard properties (updateState, keyboard shortcut) and its toolbar. Given here, the menu
+   * can refresh each one as Core refreshes the strip, and shows only what Core would show, enabled
+   * as Core would enable it (ETP-6931, TB-4).
+   */
+  function prepareSpilled(toolbar, button) {
+    var props = isc.OBToolbar.BUTTON_PROPERTIES && isc.OBToolbar.BUTTON_PROPERTIES[button.buttonType];
+    if (props) {
+      isc.addProperties(button, props);
+    }
+    button.toolBar = toolbar;
+  }
+
+  function spilledShown(button) {
+    return button.visibility !== isc.Canvas.HIDDEN && button.visible !== false;
+  }
+
+  function overflowButton(toolbar, buttons) {
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      prepareSpilled(toolbar, buttons[i]);
+    }
     var button = isc.OBToolbarIconButton.create({
       autoDraw: false,
       buttonType: 'etskinMore',
@@ -326,9 +348,18 @@
       prompt: skinLabel('more', 'More actions'),
       action: function () {
         var entries = [];
-        var i;
-        for (i = 0; i < buttons.length; i++) {
-          entries.push({ button: buttons[i], title: labelFor(buttons[i]), honourVisible: false });
+        var j;
+        for (j = 0; j < buttons.length; j++) {
+          try {
+            if (buttons[j].updateState) {
+              buttons[j].updateState();
+            }
+          } catch (e) {
+            // The entry keeps its last state.
+          }
+          if (spilledShown(buttons[j])) {
+            entries.push({ button: buttons[j], title: labelFor(buttons[j]), honourVisible: false });
+          }
         }
         openMenu(menuFrom(entries), this);
       }
@@ -487,7 +518,9 @@
 
     if (spill.length > 0) {
       left.push(divider());
-      button = overflowButton(spill);
+      button = overflowButton(toolbar, spill);
+      // Never drawn, so never destroyed with the strip (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(spill);
       mark(button, 'more', 'etskin-tb-overflow', ICON);
       left.push(button);
     }
@@ -548,7 +581,7 @@
   function withdrawActionButtons(toolbar) {
     var members = toolbar.rightMembers || [];
     var drawn = [];
-    var i, button;
+    var i, button, spacers, next;
     for (i = 0; i < members.length; i++) {
       button = members[i];
       if (isActionButton(button) &&
@@ -557,10 +590,25 @@
       }
     }
     if (drawn.length > 0) {
-      toolbar.removeMembers(drawn);
+      spacers = [];
+      for (i = 0; i < drawn.length; i++) {
+        // Core puts a rightMembersMargin spacer after each right member; with the button gone it
+        // only pushed the view icons out of line between tabs (ETP-6931, TB-7).
+        next = toolbar.getMember(toolbar.getMemberNumber(drawn[i]) + 1);
+        if (next && !next.buttonType && !next.etskinMark && isc.isA.HLayout(next) &&
+            (!next.members || next.members.length === 0) && spacers.indexOf(next) === -1) {
+          spacers.push(next);
+        }
+      }
+      toolbar.removeMembers(drawn.concat(spacers));
+      for (i = 0; i < spacers.length; i++) {
+        spacers[i].destroy();
+      }
       for (i = 0; i < drawn.length; i++) {
         detach(drawn[i]);
       }
+      // Off the strip, they are no longer destroyed with it (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(drawn);
     }
   }
 
@@ -638,6 +686,7 @@
       var originalUpdateState = proto.updateButtonState;
       var originalShortcuts = proto.defineRightMembersShortcuts;
       var originalHideShow = proto.hideShowRightMembers;
+      var originalDestroy = proto.destroy;
 
       isc.OBToolbar.addProperties({
         initWidget: function () {
@@ -678,6 +727,33 @@
           return actionButtons(this);
         },
 
+        /*
+         * The process buttons taken off the strip, the buttons spilled into More and the last menu
+         * of Actions and More are not children of the toolbar, so Core's destroy never reached them
+         * and every closed window left them registered, holding its views (ETP-6931, TB-6).
+         */
+        destroy: function () {
+          var orphans = this.etskinOrphans || [];
+          var members = this.leftMembers || [];
+          var i;
+          try {
+            for (i = 0; i < members.length; i++) {
+              if (members[i] && members[i].etskinMenu && members[i].etskinMenu.destroy) {
+                members[i].etskinMenu.destroy();
+              }
+            }
+            for (i = 0; i < orphans.length; i++) {
+              if (orphans[i] && orphans[i].destroy && !orphans[i].destroyed) {
+                orphans[i].destroy();
+              }
+            }
+            this.etskinOrphans = null;
+          } catch (e) {
+            // What is left is garbage the page keeps, as before.
+          }
+          return originalDestroy.apply(this, arguments);
+        },
+
         defineRightMembersShortcuts: function () {
           return amongActionButtons(this, originalShortcuts, arguments);
         },
@@ -716,10 +792,11 @@
    * A button clicked into disabling - Cancel and back leaves the form with the pointer still on it -
    * never hears the pointer go. SmartClient keeps Over as the state to return to and, when the form
    * opens again and the button is enabled, draws it hovered with the pointer elsewhere. Enabling puts
-   * such a button back to its resting state.
+   * such a button back to its resting state. Only with the skin on: off, nothing of it stays
+   * (ETP-6931, TB-5).
    */
   try {
-    if (isc.OBToolbarIconButton) {
+    if (wanted() && isc.OBToolbarIconButton) {
       var originalSetDisabled = isc.OBToolbarIconButton.getPrototype().setDisabled;
       isc.OBToolbarIconButton.addProperties({
         setDisabled: function (disabled) {

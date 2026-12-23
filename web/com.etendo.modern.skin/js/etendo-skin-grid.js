@@ -235,6 +235,21 @@
     } else if (!on && has) {
       handle.className = handle.className.split(FILTERED).join('').replace(/\s+/g, ' ');
     }
+    nameImplicitFilter(grid, button);
+  }
+
+  /*
+   * The banner the skin keeps away was the only place that said what the window's implicit filter
+   * is - "documents of the last 3 months", the tab's filter name. It goes into the tooltip of the
+   * button that carries the filtered dot instead (ETP-6931, GRID-5).
+   */
+  function nameImplicitFilter(grid, button) {
+    var name = (grid.filterClause || grid.sqlFilterClause) && grid.filterName ?
+      String(grid.filterName).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    if (button.etskinPrompt === undefined) {
+      button.etskinPrompt = button.prompt || '';
+    }
+    button.prompt = name ? (button.etskinPrompt ? button.etskinPrompt + ' - ' : '') + name : button.etskinPrompt;
   }
 
   /*
@@ -387,13 +402,8 @@
     }
 
     isc.OBViewGrid.addProperties({
-      /*
-       * 28px of cell plus the stylesheet's padding came to a 34px row, which is a dense spreadsheet
-       * rather than a list of documents. The row is exactly this number - the padding is inside it,
-       * not added to it - and at 38 a row reads as one object rather than as a line of a ledger. It
-       * lives here because SmartClient measures rows itself and a stylesheet cannot move them.
-       */
-      cellHeight: 38,
+      // The row height is the density's (etendo-skin.js), not a number of this file's: a fixed 38
+      // here overrode it wherever Core reads the prototype (ETP-6931, GRID-7).
 
       /*
        * The edit-link column, off at the source rather than hidden afterwards. The grid reads this

@@ -512,6 +512,10 @@
   function scrollTabStripsOnWheel() {
     document.addEventListener('wheel', function (event) {
       var node = event.target;
+      // Ctrl + wheel and a pinch are the browser's zoom (ETP-6931, SHELL-5).
+      if (event.ctrlKey) {
+        return;
+      }
       var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       while (node && node.nodeType === 1) {
         if (/(^| )OBTabBar(Main|Child)( |$)/.test(node.className)) {
@@ -554,6 +558,11 @@
       button = buttons[i];
       if (button.setAutoFit) {
         button.setAutoFit(false);
+      }
+      // The share is a minimum: a label longer than it ("Clone with children") widens its own button
+      // instead of being clipped (ETP-6931, SHELL-4).
+      if (button.setOverflow) {
+        button.setOverflow('visible');
       }
       button.setWidth(each);
       button.setHeight(DIALOG.button);
