@@ -21,8 +21,11 @@
  * the source. The header is given the alignment the grid itself uses to place the value.
  *
  * The frozen pane on the left held a checkbox and a 56px column of two icons - open as form, edit
- * in place - repeated on every row. Both actions already exist without them: double click opens the
- * record and a click on a cell starts editing it. The column goes and the grid begins 56px earlier.
+ * in place - repeated on every row. Both actions exist without them: double click opens the record,
+ * and inline editing starts from the row's context menu (Edit in Grid), its keyboard shortcut or New
+ * Row, and ends with the toolbar's Save and Undo. The column goes and the grid begins 56px earlier.
+ * Its other job was the error icon of a row whose inline save failed; that message now goes to the
+ * view's message bar (ETP-6931, GRID-4).
  * It is switched off at the source: the grid builds that column from an editGrid flag its own
  * documentation describes as the way to prevent it, so the field is never created. An earlier
  * attempt hid the field after the fact, from draw, which left the grid drawing a body it had
@@ -371,6 +374,17 @@
     var originalSingle = proto.setSingleRecordFilterMessage;
     var originalCell = proto.getCellValue;
     var originalCellClick = proto.cellClick;
+    var originalRecordError = proto.setRecordErrorMessage;
+    var originalFieldErrors = proto.setRecordFieldErrorMessages;
+
+    // Without the edit-link column the failed row had only its tint; the message is shown where the
+    // form shows its own errors.
+    function showRowError(grid, text) {
+      var bar = grid.view && grid.view.messageBar;
+      if (text && bar && bar.setMessage && isc.OBMessageBar) {
+        bar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, text);
+      }
+    }
 
     isc.OBViewGrid.addProperties({
       /*
@@ -467,6 +481,28 @@
           return '<span class="' + FK_CLASS + '">' + value + '</span>';
         }
         return value;
+      },
+
+      setRecordErrorMessage: function (rowNum, msg) {
+        var result = originalRecordError.apply(this, arguments);
+        try {
+          showRowError(this, msg);
+        } catch (e) {
+          // The row keeps its error tint.
+        }
+        return result;
+      },
+
+      setRecordFieldErrorMessages: function (rowNum, errors) {
+        var result = originalFieldErrors.apply(this, arguments);
+        try {
+          if (errors && !isc.isAn.emptyObject(errors)) {
+            showRowError(this, OB.I18N.getLabel('OBUIAPP_ErrorInFields'));
+          }
+        } catch (e) {
+          // As above.
+        }
+        return result;
       },
 
       cellClick: function (record, rowNum, colNum) {
