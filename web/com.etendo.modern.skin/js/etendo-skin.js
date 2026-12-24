@@ -146,8 +146,36 @@
     }
   }
 
+  /*
+   * A colour the browser cannot parse is kept by a custom property all the same and only fails where
+   * it is used: a typo in ink left the New and Save pills transparent under white text. As the README
+   * promises, one bad colour leaves the whole theme at its defaults (ETP-6931, SHELL-2). A key is a
+   * colour when the shipped palette gives it a hex value, or when it is one of the PALETTE_KEYS.
+   */
+  function validOverrides(overrides) {
+    var defaults = PRESETS.etendoNext;
+    var key, value;
+    if (typeof CSS === 'undefined' || !CSS.supports) {
+      return overrides;
+    }
+    for (key in overrides) {
+      if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+        value = overrides[key];
+        if (value && ((typeof defaults[key] === 'string' && defaults[key].charAt(0) === '#') ||
+            Object.prototype.hasOwnProperty.call(PALETTE_KEYS, key)) &&
+            (typeof value !== 'string' || !CSS.supports('color', value))) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('Etendo Modern Skin: ETMSK_Theme ignored, "' + key + '" is not a colour', value);
+          }
+          return {};
+        }
+      }
+    }
+    return overrides;
+  }
+
   function resolveTokens() {
-    var overrides = themeOverrides();
+    var overrides = validOverrides(themeOverrides());
     var preset = PRESETS[overrides.preset] || PRESETS.etendoNext;
     var tokens = {};
     var key;
@@ -484,6 +512,10 @@
   function scrollTabStripsOnWheel() {
     document.addEventListener('wheel', function (event) {
       var node = event.target;
+      // Ctrl + wheel and a pinch are the browser's zoom (ETP-6931, SHELL-5).
+      if (event.ctrlKey) {
+        return;
+      }
       var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       while (node && node.nodeType === 1) {
         if (/(^| )OBTabBar(Main|Child)( |$)/.test(node.className)) {
@@ -526,6 +558,11 @@
       button = buttons[i];
       if (button.setAutoFit) {
         button.setAutoFit(false);
+      }
+      // The share is a minimum: a label longer than it ("Clone with children") widens its own button
+      // instead of being clipped (ETP-6931, SHELL-4).
+      if (button.setOverflow) {
+        button.setOverflow('visible');
       }
       button.setWidth(each);
       button.setHeight(DIALOG.button);
@@ -689,7 +726,16 @@
     // The stock skin paints a field that failed validation with inline CSS - solid red fill and red
     // rules - which outranks every class and turned the cell into a red block under the pointer.
     // Without it the cell keeps its Error class, which the stylesheet tints in every state.
-    addProperties('OBGrid', { editFailedCSSText: '' });
+    // Only the window grids: they mark the cell with the Error class instead. A pick and execute grid
+    // (Add Payment, Create Lines From) does not, and lost its only mark of a wrong cell (ETP-6931,
+    // SHELL-1).
+    addProperties('OBViewGrid', { editFailedCSSText: '' });
+    // A pick and execute grid has only this inline style to mark a wrong cell: the window grids'
+    // error tint instead of the stock solid red block, with a danger rule under it.
+    addProperties('OBPickAndExecuteGrid', {
+      editFailedCSSText: 'background-color: color-mix(in srgb, var(--sk-danger) 12%, var(--sk-surface));' +
+        'box-shadow: inset 0 -2px 0 var(--sk-danger);'
+    });
 
     addProperties('OBViewGrid', {
       cellHeight: density.cellHeight,

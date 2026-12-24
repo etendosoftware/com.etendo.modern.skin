@@ -197,7 +197,19 @@
    * rightMembers, and a canvas this file adds may have no shortcut to disable. A pair of
    * no-ops there is cheaper - and far less brittle - than teaching that loop about this file.
    */
+  /*
+   * The view icons sit in rightMembers, where Core expects process buttons only. Core walks that list
+   * itself in OBStandardWindow.setWindowSettings and reads button.contextView.tabId with no guard
+   * (non-accessible processes, Tab Access): without a contextView it threw and skipped the rest of
+   * the role's window settings (ETP-6931, TB-1). A context of no tab matches no tab and no view, so
+   * Core passes over the icons there and in refreshCustomButtonsView alike.
+   */
+  var NO_CONTEXT = {};
+
   function inert(canvas) {
+    if (!canvas.contextView) {
+      canvas.contextView = NO_CONTEXT;
+    }
     if (!canvas.disableShortcut) {
       canvas.disableShortcut = function () {};
     }
@@ -305,7 +317,29 @@
     });
   }
 
-  function overflowButton(buttons) {
+  /*
+   * A button that spills into the menu never reaches Core's initWidget, which gives every left member
+   * its standard properties (updateState, keyboard shortcut) and its toolbar. Given here, the menu
+   * can refresh each one as Core refreshes the strip, and shows only what Core would show, enabled
+   * as Core would enable it (ETP-6931, TB-4).
+   */
+  function prepareSpilled(toolbar, button) {
+    var props = isc.OBToolbar.BUTTON_PROPERTIES && isc.OBToolbar.BUTTON_PROPERTIES[button.buttonType];
+    if (props) {
+      isc.addProperties(button, props);
+    }
+    button.toolBar = toolbar;
+  }
+
+  function spilledShown(button) {
+    return button.visibility !== isc.Canvas.HIDDEN && button.visible !== false;
+  }
+
+  function overflowButton(toolbar, buttons) {
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      prepareSpilled(toolbar, buttons[i]);
+    }
     var button = isc.OBToolbarIconButton.create({
       autoDraw: false,
       buttonType: 'etskinMore',
@@ -314,9 +348,18 @@
       prompt: skinLabel('more', 'More actions'),
       action: function () {
         var entries = [];
-        var i;
-        for (i = 0; i < buttons.length; i++) {
-          entries.push({ button: buttons[i], title: labelFor(buttons[i]), honourVisible: false });
+        var j;
+        for (j = 0; j < buttons.length; j++) {
+          try {
+            if (buttons[j].updateState) {
+              buttons[j].updateState();
+            }
+          } catch (e) {
+            // The entry keeps its last state.
+          }
+          if (spilledShown(buttons[j])) {
+            entries.push({ button: buttons[j], title: labelFor(buttons[j]), honourVisible: false });
+          }
         }
         openMenu(menuFrom(entries), this);
       }
@@ -329,7 +372,23 @@
    * browser already holds - which is what refreshCustomButtonsView is for. The framework does the
    * same thing on every record and selection change, so this normally confirms what is already
    * there; it is what makes the first open of a window, before anything has changed, right too.
+   *
+   * Only for one record. refreshCustomButtonsView knows nothing of Core's other rules - every button
+   * hidden with no record selected, the multi-record rule with several, hidden while the form has
+   * errors - so in those cases the state Core's own refresh left stands (ETP-6931, TB-2: two orders
+   * selected offered a document action that runs on one).
    */
+  function singleRecord(context) {
+    var grid = context.isShowingTree ? context.treeGrid : context.viewGrid;
+    var form = context.isEditingGrid && context.viewGrid.getEditForm ? context.viewGrid.getEditForm()
+      : context.viewForm;
+    if (context.isShowingForm || context.isEditingGrid) {
+      return !(form && ((form.hasErrors && form.hasErrors()) ||
+        (form.allRequiredFieldsSet && !form.allRequiredFieldsSet())));
+    }
+    return !!grid && grid.getSelectedRecords().length === 1;
+  }
+
   function refreshState(toolbar, buttons) {
     var seen = [];
     var i, context;
@@ -337,6 +396,9 @@
       context = buttons[i].contextView;
       if (context && seen.indexOf(context) === -1) {
         seen.push(context);
+        if (!singleRecord(context)) {
+          continue;
+        }
         try {
           toolbar.refreshCustomButtonsView(context);
         } catch (e) {
@@ -456,7 +518,9 @@
 
     if (spill.length > 0) {
       left.push(divider());
-      button = overflowButton(spill);
+      button = overflowButton(toolbar, spill);
+      // Never drawn, so never destroyed with the strip (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(spill);
       mark(button, 'more', 'etskin-tb-overflow', ICON);
       left.push(button);
     }
@@ -488,7 +552,10 @@
           }
         }
         mark(byType[VIEW[i]], 'right', classes, width);
-        if (byType[VIEW[i]].etskinStateful) {
+        // Stock kept these icons in leftMembers, where Core calls their updateState on every refresh:
+        // Personalize Form disables itself under OBUIAPP_WindowPersonalization_Override = N and
+        // Manage Views when there is nothing to show (ETP-6931, TB-3). Moved, they are refreshed here.
+        if (byType[VIEW[i]].etskinStateful || byType[VIEW[i]].updateState) {
           toolbar.etskinStateful = (toolbar.etskinStateful || []).concat([byType[VIEW[i]]]);
         }
         right.push(inert(byType[VIEW[i]]));
@@ -514,7 +581,7 @@
   function withdrawActionButtons(toolbar) {
     var members = toolbar.rightMembers || [];
     var drawn = [];
-    var i, button;
+    var i, button, spacers, next;
     for (i = 0; i < members.length; i++) {
       button = members[i];
       if (isActionButton(button) &&
@@ -523,10 +590,25 @@
       }
     }
     if (drawn.length > 0) {
-      toolbar.removeMembers(drawn);
+      spacers = [];
+      for (i = 0; i < drawn.length; i++) {
+        // Core puts a rightMembersMargin spacer after each right member; with the button gone it
+        // only pushed the view icons out of line between tabs (ETP-6931, TB-7).
+        next = toolbar.getMember(toolbar.getMemberNumber(drawn[i]) + 1);
+        if (next && !next.buttonType && !next.etskinMark && isc.isA.HLayout(next) &&
+            (!next.members || next.members.length === 0) && spacers.indexOf(next) === -1) {
+          spacers.push(next);
+        }
+      }
+      toolbar.removeMembers(drawn.concat(spacers));
+      for (i = 0; i < spacers.length; i++) {
+        spacers[i].destroy();
+      }
       for (i = 0; i < drawn.length; i++) {
         detach(drawn[i]);
       }
+      // Off the strip, they are no longer destroyed with it (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(drawn);
     }
   }
 
@@ -604,6 +686,7 @@
       var originalUpdateState = proto.updateButtonState;
       var originalShortcuts = proto.defineRightMembersShortcuts;
       var originalHideShow = proto.hideShowRightMembers;
+      var originalDestroy = proto.destroy;
 
       isc.OBToolbar.addProperties({
         initWidget: function () {
@@ -644,6 +727,33 @@
           return actionButtons(this);
         },
 
+        /*
+         * The process buttons taken off the strip, the buttons spilled into More and the last menu
+         * of Actions and More are not children of the toolbar, so Core's destroy never reached them
+         * and every closed window left them registered, holding its views (ETP-6931, TB-6).
+         */
+        destroy: function () {
+          var orphans = this.etskinOrphans || [];
+          var members = this.leftMembers || [];
+          var i;
+          try {
+            for (i = 0; i < members.length; i++) {
+              if (members[i] && members[i].etskinMenu && members[i].etskinMenu.destroy) {
+                members[i].etskinMenu.destroy();
+              }
+            }
+            for (i = 0; i < orphans.length; i++) {
+              if (orphans[i] && orphans[i].destroy && !orphans[i].destroyed) {
+                orphans[i].destroy();
+              }
+            }
+            this.etskinOrphans = null;
+          } catch (e) {
+            // What is left is garbage the page keeps, as before.
+          }
+          return originalDestroy.apply(this, arguments);
+        },
+
         defineRightMembersShortcuts: function () {
           return amongActionButtons(this, originalShortcuts, arguments);
         },
@@ -658,8 +768,8 @@
           try {
             withdrawActionButtons(this);
             restamp(this);
-            // Stock refreshes only the left members. A view button that depends on the state of the
-            // view asks for the same refresh by carrying etskinStateful; no stock button does.
+            // Stock refreshes only the left members; the view icons moved to the right get the same
+            // refresh here (arrange collects them in etskinStateful).
             for (k = 0; this.etskinStateful && k < this.etskinStateful.length; k++) {
               if (this.etskinStateful[k].updateState) {
                 this.etskinStateful[k].updateState();
@@ -682,10 +792,11 @@
    * A button clicked into disabling - Cancel and back leaves the form with the pointer still on it -
    * never hears the pointer go. SmartClient keeps Over as the state to return to and, when the form
    * opens again and the button is enabled, draws it hovered with the pointer elsewhere. Enabling puts
-   * such a button back to its resting state.
+   * such a button back to its resting state. Only with the skin on: off, nothing of it stays
+   * (ETP-6931, TB-5).
    */
   try {
-    if (isc.OBToolbarIconButton) {
+    if (wanted() && isc.OBToolbarIconButton) {
       var originalSetDisabled = isc.OBToolbarIconButton.getPrototype().setDisabled;
       isc.OBToolbarIconButton.addProperties({
         setDisabled: function (disabled) {
