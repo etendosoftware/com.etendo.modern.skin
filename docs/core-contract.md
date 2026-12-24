@@ -133,7 +133,7 @@ called on that path.
 | Class | Property | Where |
 | --- | --- | --- |
 | `Canvas` | `showCustomScrollbars: false` | `:451` |
-| `OBViewGrid` | `editFailedCSSText: ''` (the stock skin's inline solid red on a cell that failed validation; the `Error` classes take over, ETP-6434). Window grids only: pick and execute grids keep it, they set no `Error` class (ETP-6931) | `:457` |
+| `OBViewGrid` | `editFailedCSSText: ''` (the stock skin's inline solid red on a cell that failed validation; the `Error` classes take over, ETP-6434). Window grids only. `OBPickAndExecuteGrid` gets its own `editFailedCSSText`, the window grids' error tint and a danger rule (they set no `Error` class) (ETP-6931) | `:457` |
 | `OBViewGrid` | `cellHeight`, `recordComponentHeight` | `:459` |
 | `OBTabSetMain` | `tabBarThickness`; `showTabScroller: false`, `showTabPicker: false` (the strip scrolls sideways instead, see the `wheel` row below) | `:474` |
 | `OBTabSetChild` | `showTabScroller: false`, `showTabPicker: false` | `:479` |

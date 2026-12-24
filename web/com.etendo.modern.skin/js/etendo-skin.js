@@ -730,6 +730,12 @@
     // (Add Payment, Create Lines From) does not, and lost its only mark of a wrong cell (ETP-6931,
     // SHELL-1).
     addProperties('OBViewGrid', { editFailedCSSText: '' });
+    // A pick and execute grid has only this inline style to mark a wrong cell: the window grids'
+    // error tint instead of the stock solid red block, with a danger rule under it.
+    addProperties('OBPickAndExecuteGrid', {
+      editFailedCSSText: 'background-color: color-mix(in srgb, var(--sk-danger) 12%, var(--sk-surface));' +
+        'box-shadow: inset 0 -2px 0 var(--sk-danger);'
+    });
 
     addProperties('OBViewGrid', {
       cellHeight: density.cellHeight,
