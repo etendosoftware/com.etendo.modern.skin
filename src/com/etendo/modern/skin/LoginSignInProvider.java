@@ -13,8 +13,15 @@ import javax.enterprise.context.ApplicationScoped;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.openbravo.dal.core.OBContext;
+import org.openbravo.dal.service.OBDal;
+import org.openbravo.erpCommon.businessUtility.Preferences;
 import org.openbravo.erpCommon.security.SignInProvider;
 import org.openbravo.erpCommon.utility.OBVersion;
+import org.openbravo.erpCommon.utility.PropertyException;
+import org.openbravo.erpCommon.utility.PropertyNotFoundException;
+import org.openbravo.model.ad.module.Module;
+import org.openbravo.model.ad.system.Client;
 
 /**
  * Puts the login stylesheet and script on the login page without touching core.
@@ -40,10 +47,14 @@ import org.openbravo.erpCommon.utility.OBVersion;
  * And the script runs before the rest of the page is parsed, so it waits for
  * {@code DOMContentLoaded}.
  * <p>
- * Nothing here is configurable. The page runs before authentication, so there is no client,
- * organization, role or user to resolve {@code ETMSK_Enabled} or {@code ETMSK_Theme} against, and
- * asking would mean a database read on an anonymous request. The login theme is therefore global
- * and fixed, and the stylesheet says so at the top.
+ * The page runs before authentication, so there is no client, organization, role or user to resolve
+ * {@code ETMSK_Enabled} or {@code ETMSK_Theme} against. Only the system level applies: with
+ * {@code ETMSK_Enabled = N} for the whole system the page is Classic's (ETP-6931, LOGIN-6). It is read
+ * on every request, as core's own {@code Login} reads {@code ForcedLoginURL}, so a change needs no
+ * restart. The login theme is otherwise global and fixed, and the stylesheet says so at the top.
+ * <p>
+ * Both URLs carry the module version, so a browser does not keep an old login file beside a new one
+ * after an upgrade (ETP-6931, LOGIN-10).
  * <p>
  * To withdraw it: delete this class. The page returns to stock and nothing else in the module refers
  * to it.
@@ -65,28 +76,65 @@ public class LoginSignInProvider implements SignInProvider {
   /** Characters a version label may keep on its way into an attribute; anything else is dropped. */
   private static final String UNSAFE_IN_VERSION = "[^0-9A-Za-z. _-]";
 
+  /** This module, for its version. */
+  private static final String MODULE_ID = "82257866FAE7421381C9A5FC45C2D76D";
+
   private volatile String html;
 
   /**
-   * The same markup for every request, built once. It takes no argument and touches no request
-   * state, so there is nothing here for a caller to influence. The one value in it is the core
-   * version, which {@link OBVersion} reads once per JVM and caches.
+   * The same markup for every request, built once, unless the skin is off for the whole system. It
+   * takes no argument and touches no request state, so there is nothing here for a caller to
+   * influence. The values in it are the core and module versions, read once per JVM.
    */
   @Override
   public String getLoginPageSignInHTMLCode() {
+    if (!enabledForSystem()) {
+      return "";
+    }
     String result = html;
     if (result == null) {
-      result = build(coreVersion());
+      result = build(coreVersion(), moduleVersion());
       html = result;
     }
     return result;
   }
 
-  static String build(String version) {
+  static String build(String version, String moduleVersion) {
     String safeVersion = version == null ? "" : version.replaceAll(UNSAFE_IN_VERSION, "");
-    return "<link rel=\"stylesheet\" type=\"text/css\" href=\"" + STYLESHEET + "\">"
-        + "<script type=\"text/javascript\" id=\"etskin-login\" src=\"" + SCRIPT
+    String query = moduleVersion == null || moduleVersion.isEmpty() ? ""
+        : "?v=" + moduleVersion.replaceAll("[^0-9A-Za-z.]", "");
+    return "<link rel=\"stylesheet\" type=\"text/css\" href=\"" + STYLESHEET + query + "\">"
+        + "<script type=\"text/javascript\" id=\"etskin-login\" src=\"" + SCRIPT + query
         + "\" data-version=\"" + safeVersion + "\"></script>";
+  }
+
+  /**
+   * {@code ETMSK_Enabled} at system level. A missing or unreadable preference keeps the skin, which
+   * is what the module ships with.
+   */
+  private static boolean enabledForSystem() {
+    try {
+      return !"N".equals(Preferences.getPreferenceValue("ETMSK_Enabled", true, (Client) null, null,
+          null, null, null));
+    } catch (PropertyNotFoundException e) {
+      return true;
+    } catch (PropertyException | RuntimeException e) {
+      log.warn("Etendo Modern Skin: could not read ETMSK_Enabled for the login page", e);
+      return true;
+    }
+  }
+
+  private static String moduleVersion() {
+    OBContext.setAdminMode(true);
+    try {
+      Module module = OBDal.getInstance().get(Module.class, MODULE_ID);
+      return module == null ? "" : module.getVersion();
+    } catch (RuntimeException e) {
+      log.warn("Etendo Modern Skin: the login files carry no version", e);
+      return "";
+    } finally {
+      OBContext.restorePreviousMode();
+    }
   }
 
   /**

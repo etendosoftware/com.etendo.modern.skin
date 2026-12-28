@@ -111,6 +111,13 @@
    */
   async function showForm(v) {
     var grid = v.viewGrid;
+    // The implicit filter (draft documents of the last day) can leave the grid empty on an instance
+    // nobody worked on lately; the form needs a record, so the filter goes for these two states
+    // (ETP-6931, HARNESS-1). The grid state is recorded before this, with the filter on.
+    await until(function () { return grid.data && grid.data.lengthIsKnown && grid.data.lengthIsKnown(); });
+    if (grid.data.getLength() === 0 && grid.clearFilter) {
+      grid.clearFilter();
+    }
     await until(function () { return grid.data && grid.data.getLength && grid.data.getLength() > 0; });
     v.editRecord(grid.getRecord(0));
     await until(function () { return v.isShowingForm && document.querySelector('.OBViewForm'); });

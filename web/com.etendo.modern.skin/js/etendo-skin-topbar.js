@@ -372,7 +372,6 @@
    */
   function watchTabs() {
     var tabSet = OB.MainView && OB.MainView.TabSet;
-    var bar = document.querySelector('.OBTabBarMain');
     var previous;
     if (tabSet) {
       previous = tabSet.tabSelected;
@@ -400,14 +399,30 @@
         }
       });
     }
-    if (bar && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(scheduleTitle).observe(bar, {
-        attributes: true,
-        attributeFilter: ['class'],
-        subtree: true,
-        childList: true
-      });
+    observeTabBar(0);
+  }
+
+  // Installed before Core draws the layout, so the bar is looked for again until it is in the page
+  // (ETP-6931, NAV-1).
+  function observeTabBar(tries) {
+    var bar = document.querySelector('.OBTabBarMain');
+    if (typeof MutationObserver === 'undefined') {
+      return;
     }
+    if (!bar) {
+      if (tries < 50) {
+        setTimeout(function () {
+          observeTabBar(tries + 1);
+        }, 100);
+      }
+      return;
+    }
+    new MutationObserver(scheduleTitle).observe(bar, {
+      attributes: true,
+      attributeFilter: ['class'],
+      subtree: true,
+      childList: true
+    });
   }
 
   function makeTitle() {

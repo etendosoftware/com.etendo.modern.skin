@@ -1,28 +1,28 @@
 {
   "screen": "login",
   "href": "http://localhost:8080/etendo/security/Login",
-  "recordedAt": "2026-11-30T12:44:41.506Z",
+  "recordedAt": "2026-12-23T15:43:04.809Z",
   "sources": {
-    "css/etendo-skin.css": "5e1fdfad6f49d1fc529e6ea5a3eec02050886365bc54f8a0f50191b29055119e",
-    "css/etendo-skin-classic.css": "4724044f2aa54b82764d9dae3c46874db4084d8d4b76f8df1944a02b3bee3752",
-    "css/etendo-skin-login.css": "d8b56669baa69080e1f582397cabce671ea2f219e73c2ed08fa381cff81e1e2b",
-    "js/etendo-skin.js": "e24b4d6af0c9987fdde9ede0f2f5e9c96d8c2d269edfd7eda363e8470c6a3ea6",
-    "js/etendo-skin-nav.js": "86d2580129ef19765be34d4c378d28e6618ae5a022e31129991b5d1a34d25516",
-    "js/etendo-skin-topbar.js": "9d9ab3a6bc454776c32ce87ada2f9e93be25ad37bcdd0802ce4101909af2b111",
-    "js/etendo-skin-toolbar.js": "10f4ddda7ed517d5d2bd36ed874ae9418d5474bd9173910271cbd72b772b7ba1",
-    "js/etendo-skin-form.js": "6ba85de655865be263404f0e66865980fc6d925f745fcee8db3e28118c12742a",
-    "js/etendo-skin-grid.js": "61a7346a19dc3377d66f406ea2c98c864929417730551383ffab496401d290ad"
+    "css/etendo-skin.css": "4f8a857eb3f9a34f2836a43397b4f5e86d8c20d08787897eddbe6e24ae7073f7",
+    "css/etendo-skin-classic.css": "a93e2f2a2af43af559cf826969ecbc2c1b031d48c24c88d074bf52e48c273105",
+    "css/etendo-skin-login.css": "26ad1da6c43fce1bc8a5b5df9ffcd1d0e206b4be548c01cc29811abcada59f74",
+    "js/etendo-skin.js": "48f08f354e3fb9b2581c0f0e4acca4dc5d9d0c6b1d41c224cb2a3ce79cacfb8e",
+    "js/etendo-skin-nav.js": "2fdd060a8ec2fc7e9b674d1662fe549bd0e732f5dfe2f5c2735a3456fcf240fc",
+    "js/etendo-skin-topbar.js": "e5d1c01f23ccf88761c7ffe7268da44f851929756697b0e60e3af68829df4b90",
+    "js/etendo-skin-toolbar.js": "69359c53f3961b8adcd48e1b38b7ef392f0a6c3c3b339c3bde9a34e9176e0b5f",
+    "js/etendo-skin-form.js": "ec9f1f1a5277092ceba741193ad56ecec5c141b57389a62f849a74743e9d06e7",
+    "js/etendo-skin-grid.js": "cf6e11d227288134285c28d0c494e0983dd708db43759afdb1e87c937b038493"
   },
   "viewport": {
     "w": 1440,
     "h": 900
   },
   "tokens": {
-    "primary": "#2563eb",
-    "accent": "#f5c518",
-    "canvas": "#c6d3ff",
-    "surface": "#ffffff",
-    "text": "#101828"
+    "primary": "",
+    "accent": "",
+    "canvas": "",
+    "surface": "",
+    "text": ""
   },
   "topBar": {
     "height": null,
@@ -65,37 +65,53 @@
     "contentArea": 1296000,
     "byColour": [
       {
-        "color": "255,255,255",
-        "share": 63.41,
+        "color": "245,246,250",
+        "share": 86.11,
+        "white": false
+      },
+      {
+        "color": "252,252,253",
+        "share": 12.04,
         "white": true
       },
       {
-        "color": "10,15,30",
-        "share": 33.89,
+        "color": "0,3,13",
+        "share": 1.02,
         "white": false
       },
       {
-        "color": "37,99,235",
-        "share": 1.61,
-        "white": false
-      },
-      {
-        "color": "32,36,82",
-        "share": 1.09,
+        "color": "236,232,246",
+        "share": 0.83,
         "white": false
       }
     ],
     "largestRegion": {
-      "color": "255,255,255",
-      "share": 63.41,
-      "white": true
+      "color": "245,246,250",
+      "share": 86.11,
+      "white": false
     },
     "largestColouredRegion": {
-      "color": "10,15,30",
-      "share": 33.89
+      "color": "245,246,250",
+      "share": 86.11
     },
-    "largestNonWhiteShare": 33.89,
-    "lavenderElements": []
+    "largestNonWhiteShare": 86.11,
+    "lavenderElements": [
+      {
+        "cls": "",
+        "w": 1440,
+        "h": 900
+      },
+      {
+        "cls": "left-align",
+        "w": 398,
+        "h": 56
+      },
+      {
+        "cls": "dojoValidateValid Login_TextBox",
+        "w": 334,
+        "h": 32
+      }
+    ]
   },
   "accents": [],
   "login": {
@@ -103,54 +119,52 @@
       "box": {
         "x": 0,
         "y": 0,
-        "w": 489.59,
-        "h": 900
+        "w": 0,
+        "h": 0
       },
-      "background": "rgb(10, 15, 30)",
-      "backgroundImage": "linear-gradient(150deg, rgb(10, 15, 30) 0%, rgb(37, 99, 235) 100%)",
-      "gradientStops": 2,
+      "background": "rgba(0, 0, 0, 0)",
+      "backgroundImage": "url(\"http://localhost:8080/etendo/web/images/etendo/left-img.jpg\")",
+      "gradientStops": 0,
       "filter": "none",
       "blurred": false,
-      "contentElements": 1,
-      "contentText": [
-        "[img]"
-      ]
+      "contentElements": 0,
+      "contentText": []
     },
-    "primary": "rgb(37, 99, 235)",
+    "primary": "rgba(0, 0, 0, 0)",
     "heading": {
-      "text": "Welcome Back!",
-      "size": 27,
-      "weight": 650
+      "text": "Log In",
+      "size": 24,
+      "weight": 600
     },
     "inputs": [
       {
-        "height": 48,
-        "radius": 12,
-        "border": 1
+        "height": 32,
+        "radius": 4,
+        "border": 0
       },
       {
-        "height": 48,
-        "radius": 12,
-        "border": 1
+        "height": 32,
+        "radius": 4,
+        "border": 0
       }
     ],
     "footer": {
       "size": 12,
-      "color": "rgb(16, 24, 40)"
+      "color": "rgb(100, 116, 139)"
     }
   },
   "typography": {
     "sizes": [
       12,
-      13,
-      15,
-      27
+      14,
+      16,
+      24
     ],
     "sizeCounts": {
-      "12": 1,
-      "13": 1,
-      "15": 1,
-      "27": 1
+      "12": 4,
+      "14": 2,
+      "16": 1,
+      "24": 1
     },
     "uppercase": [],
     "weight700": []

@@ -99,6 +99,14 @@
   "knownNote": "Assertions that fail on purpose since the reference became the new UI (ETP-6245). check-dom.mjs reports a failing check that matches one as KNOWN; the reasons are in the README, Known differences from the design findings. Matched by finding and by the end of the check name.",
   "known": [
     {
+      "finding": "F13",
+      "check": "primary matches the application token"
+    },
+    {
+      "finding": "F13",
+      "check": "the panel says something"
+    },
+    {
       "finding": "F1",
       "check": "glyphs left of the right-anchored group"
     },

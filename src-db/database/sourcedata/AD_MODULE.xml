@@ -8,14 +8,14 @@
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <NAME><![CDATA[Etendo Modern Skin Shell]]></NAME>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <VERSION><![CDATA[1.1.0]]></VERSION>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <DESCRIPTION><![CDATA[Visual shell for the Etendo 3.0 UI: theme runtime and tokens, navigation, top bar, toolbar, forms, grids and the login page]]></DESCRIPTION>
-<!--82257866FAE7421381C9A5FC45C2D76D-->  <HELP><![CDATA[Restyles the Etendo 3.0 user interface and the login page without editing core. The palette, typography and density come from the ETSKIN_Theme preference and the navigation from ETSKIN_Navigation, so a single compiled stylesheet serves every client; setting ETSKIN_Enabled to N falls back to the stock look. Application screens are not part of this module.]]></HELP>
+<!--82257866FAE7421381C9A5FC45C2D76D-->  <HELP><![CDATA[Restyles the Etendo 3.0 user interface and the login page without editing core. The palette, typography and density come from the ETMSK_Theme preference and the navigation from ETMSK_Navigation, so a single compiled stylesheet serves every client; setting ETMSK_Enabled to N falls back to the stock look (the login page follows the system-level value, the loading screen keeps the skin's). Application screens are not part of this module.]]></HELP>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <TYPE><![CDATA[M]]></TYPE>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <LICENSE><![CDATA[Licensed under the Openbravo Public License version 1.1.
 You may obtain a copy of the License at http://www.openbravo.com/legal/license.html or in the legal folder of the Openbravo ERP core distribution.]]></LICENSE>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <JAVAPACKAGE><![CDATA[com.etendo.modern.skin]]></JAVAPACKAGE>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <LICENSETYPE><![CDATA[OBPL]]></LICENSETYPE>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <AUTHOR><![CDATA[Futit Services S.L.]]></AUTHOR>
-<!--82257866FAE7421381C9A5FC45C2D76D-->  <ISTRANSLATIONREQUIRED><![CDATA[N]]></ISTRANSLATIONREQUIRED>
+<!--82257866FAE7421381C9A5FC45C2D76D-->  <ISTRANSLATIONREQUIRED><![CDATA[Y]]></ISTRANSLATIONREQUIRED>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <AD_LANGUAGE><![CDATA[en_US]]></AD_LANGUAGE>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <HASCHARTOFACCOUNTS><![CDATA[N]]></HASCHARTOFACCOUNTS>
 <!--82257866FAE7421381C9A5FC45C2D76D-->  <ISTRANSLATIONMODULE><![CDATA[N]]></ISTRANSLATIONMODULE>

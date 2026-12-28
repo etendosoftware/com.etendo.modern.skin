@@ -173,10 +173,13 @@
 }
 
 /* The 2.50 sheet paints required fields yellow and read-only ones with a white border, both
-   !important; the field's own fill and rule have to answer in kind. */
+   !important; the field's own fill and rule have to answer in kind. The yellow was the only mark of
+   a required parameter, so a required field keeps one of its own: an ink tint over an ink rule
+   (ETP-6931, SHELL-3). */
 .etskin-on .required,
 .etskin-on .required_focus {
-  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent) !important;
+  background-color: color-mix(in srgb, var(--sk-go-ink) 6%, transparent) !important;
+  border-bottom-color: var(--sk-go-ink) !important;
 }
 
 .etskin-on .required:focus,

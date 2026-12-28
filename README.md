@@ -84,7 +84,10 @@ role or user through *General Setup → Application → Preference*.
 ### `ETMSK_Enabled`
 
 `Y` (default) or `N`. Opt-out, not opt-in. Set it to `N` for a client, role or user to give them
-the stock appearance back.
+the stock appearance back. Two screens show before there is a user to resolve it against (ETP-6931):
+the **login page** follows the system-level value only (`N` for the whole system gives Classic's
+login), and the **boot screen** keeps the skin's look whatever the value, because the bundle that
+carries it is the same for everyone (see *The boot screen*).
 
 The skin also stands down on its own when `SKINLEG_LegacySkin` is `Y`, because `index.jsp` swaps
 the entire bundle in that case.
@@ -220,8 +223,9 @@ password label follows the placeholder `login.js` rewrites ("Confirm Password").
 English, like the rest of `Login.html`: there is no session language yet to translate them into.
 
 **The login theme is global and fixed.** The page runs before authentication, so there is no client,
-organization, role or user to resolve `ETMSK_Enabled` or `ETMSK_Theme` against, and asking would
-mean a query on an anonymous request. Its tokens are the new UI's own values, under the new UI's
+organization, role or user to resolve `ETMSK_Enabled` or `ETMSK_Theme` against. Only the system-level
+`ETMSK_Enabled` is read, on every request as Core reads `ForcedLoginURL`: with `N` the page is
+Classic's (ETP-6931). Its tokens are the new UI's own values, under the new UI's
 names (`--sk-login-*`), so the two logins agree.
 
 Not carried over from the new UI: the button greyed out until both fields have a value (a browser
@@ -541,7 +545,8 @@ class or `--sk-*` token a UIKit view reads is changed.
   and filter too). Saving the view stores the columns on screen. The Standard View hands the columns
   back to the choice kept in the browser. Saved views need a professional licence; without one the
   menu works per browser only. The **form fields** hidden with the Fields menu are not part of a
-  saved view and stay per browser.
+  saved view and stay per browser: when Core reads the form for a saved view or for its form
+  personalization editor, the skin reports them as not hidden (ETP-6931).
 - **Form sections.** The new UI draws each section as a white card with an icon and a chevron.
   A section's fields are rows of the form's one table, so nothing can wrap them; the section
   header becomes the card's head instead - a rounded, outlined white band with a glyph before the
@@ -641,7 +646,7 @@ The workspace reads as the new UI's Home (ETP-6451). `etendo-skin-nav.js` wraps
   first two are in the side panel.
 - Core's own Refresh, Add Widget and Admin Others labels become a row of quiet buttons at the
   trailing end above the widgets. Each keeps Core's action, and the dialogs Core opens appear under
-  the button that opened them (280px wide).
+  the button that opened them (320px wide).
 - The widgets are the new UI's cards: `#f5f6fa`, 16px corners, a 14px semibold title. A query list
   widget's grid has no fills, muted 12px column titles, hairline rows and links in blue.
 
@@ -778,7 +783,9 @@ Three things make it unlike the rest of the stylesheet:
 
 - **It is not scoped under `.etskin-on`.** That class is added by `etendo-skin.js`, which is the last
   resource in the bundle; by the time it runs the boot screen is nearly over. So these rules apply
-  unconditionally, exactly like the login page.
+  unconditionally. A client, role or user with `ETMSK_Enabled = N` still sees this boot screen: the
+  stylesheet is one bundle cached for every user, so nothing user specific can reach it (a known
+  limitation, ETP-6931).
 - **The palette tokens therefore live on `:root`, not on `.etskin-on`.** Custom properties are inert
   until something reads them, so declaring them unconditionally costs a client that has the skin
   turned off nothing at all.
@@ -832,6 +839,8 @@ is the new UI, and these assertions fail on purpose. Each is listed under `known
 | F9 | Section band painted | The new UI's sections are white card heads with an icon and a chevron. |
 | F10 | Distinct font sizes (max 5) | The new UI's 12.5px cells and 12.8px (0.8rem) grid headers sit between 12px and 13px. |
 | F11 | Gap between top-bar chips (min 6px) | The new UI's 4px (`gap: 0.25rem` in its navigation bar). |
+| F13 | Login primary matches the application token | The login is the new UI's (ETP-6555): a black primary button, whatever `ETMSK_Theme` sets for the application. |
+| F13 | The login panel says something | The new UI's login is one centred card; there is no side panel to fill. |
 
 ## Conventions the stylesheet follows
 

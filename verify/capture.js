@@ -715,7 +715,9 @@ async function etskinCapture(screen) {
     if (!panel) { return null; }
     var cs = getComputedStyle(panel);
     var button = document.querySelector('.login-button, .Login_LogForm_Button button, button');
-    var footer = document.querySelector('.footer p, .footer');
+    // The paragraph when there is one: a selector list returns the first match in document order,
+    // which is the .footer div around it (ETP-6931, HARNESS-2).
+    var footer = document.querySelector('.footer p') || document.querySelector('.footer');
     var content = all('*', panel).filter(function (el) {
       if (!visible(el)) { return false; }
       if (el.tagName === 'IMG' || el.tagName === 'SVG') { return true; }
