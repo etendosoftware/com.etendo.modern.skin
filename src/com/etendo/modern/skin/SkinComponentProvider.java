@@ -13,8 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.enterprise.context.ApplicationScoped;
-
 import org.openbravo.client.kernel.BaseComponentProvider;
 import org.openbravo.client.kernel.Component;
 import org.openbravo.client.kernel.ComponentProvider;
@@ -36,8 +34,12 @@ import org.openbravo.client.kernel.ComponentProvider;
  * would freeze the bundle with whatever the first requesting user happened to have configured.
  * Everything client, role or user specific is therefore decided in the browser by
  * {@code etendo-skin.js}, which reads {@code OB.Properties}.
+ * <p>
+ * No CDI scope annotation: its package is {@code javax.enterprise} up to Etendo 26 and
+ * {@code jakarta.enterprise} from Etendo 27, so naming either one ties the module to one line of
+ * Core. The core's {@code beans.xml} discovers every class, so this stays a bean (dependent scope),
+ * as Core's own {@code ETRVSComponentProvider} does. The class keeps no state.
  */
-@ApplicationScoped
 @ComponentProvider.Qualifier(SkinComponentProvider.COMPONENT_TYPE)
 public class SkinComponentProvider extends BaseComponentProvider {
 
