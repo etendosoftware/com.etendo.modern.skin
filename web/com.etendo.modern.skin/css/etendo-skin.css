@@ -75,7 +75,7 @@
 /* ---------------------------------------------------------------- tokens */
 
 /*
- * Fallbacks only. etendo-skin.js overwrites these on <html> from the ETSKIN_Theme preference, so
+ * Fallbacks only. etendo-skin.js overwrites these on <html> from the ETMSK_Theme preference, so
  * the palette changes per client without recompiling anything. Keeping real values here means a
  * JS failure degrades to a sane theme instead of an unstyled page.
  *
@@ -87,6 +87,8 @@
 :root {
   --sk-primary: #2563eb;
   --sk-on-primary: #ffffff;
+  /* The primary as text on a light surface. etendo-skin.js darkens it when a light primary is set. */
+  --sk-primary-text: var(--sk-primary);
   --sk-accent: #1e293b;
   --sk-on-accent: #ffffff;
   --sk-marker: #f5c518;
@@ -99,32 +101,97 @@
   --sk-text: #101828;
 
   /*
-   * Etendo GO's side navigation: a pale grey panel, a hairline edge and the brand yellow for the
-   * open entry. Kept apart from the palette on purpose - the presets recolour the windows, not the
-   * way into them - and from --sk-marker, which is the split view's focus mark.
+   * The side navigation, with the new UI's values (workspace-ui --ui-sidebar-bg, --ui-selected-bg,
+   * --ui-search-bg): a pale grey panel, a hairline edge, a neutral grey for the open entry where
+   * Etendo GO used its brand yellow, and a filled search field. Their own nav* keys of
+   * ETMSK_Theme, kept apart from --sk-marker, which is the split view's focus mark.
    */
-  --sk-nav-surface: #f6f7f9;
+  --sk-nav-surface: #f7f7f9;
   --sk-nav-border: #e1e7ef;
-  --sk-nav-highlight: #ffd900;
+  --sk-nav-highlight: #d9d8dd;
+  --sk-nav-search: #e3e4e9;
   --sk-nav-on-highlight: var(--sk-text);
 
   /*
-   * Etendo GO's top bar sits on the same grey as the side navigation, so the two read as one frame
-   * around the content, and its search field is a slightly darker grey pill.
+   * The new UI's header band, measured from workspace-ui: the top bar on the lavender its content
+   * gradient starts from, the window strip under it 5% darker (--ui-tabbar-bg), the selected tab
+   * nearly white (--ui-tab-active-bg) and underlined in a dark grey (--ui-tab-active-line). The
+   * utilities are 40px discs of --ui-nav-btn-bg holding a slate glyph. The search field stays a
+   * pale pill on the band.
    */
-  --sk-topbar-surface: var(--sk-nav-surface);
-  --sk-search-fill: #e7e9ee;
+  --sk-topbar-surface: #cbcffe;
+  --sk-tabbar-surface: color-mix(in srgb, #00030d 5%, var(--sk-topbar-surface));
+  --sk-tab-active: #fafafb;
+  --sk-tab-active-line: #2a2b2f;
+  --sk-chip-surface: #fcfcfd;
+  --sk-chip-ink: #3f4a7e;
+  --sk-search-fill: color-mix(in srgb, var(--sk-surface) 70%, var(--sk-topbar-surface));
 
   /*
-   * Etendo GO's form and table language, for the standard windows: its near-black ink, the pale
-   * fills behind fields and under the pointer, and its muted glyph grey. New tokens only - no value a
+   * The standard windows' form and table language, first taken from Etendo GO: the ink, the pale
+   * fills behind fields and under the pointer, and the muted glyph grey. The ink is now the new UI's
+   * accent violet (workspace-ui --ui-accent and --ui-accent-hover). New tokens only - no value a
    * UIKit view reads changes.
    */
-  --sk-go-ink: #0f172a;
-  --sk-go-ink-hover: #1e293b;
+  --sk-go-ink: #2a1757;
+  --sk-go-ink-hover: #1b0f3a;
   --sk-go-fill: #f1f5f9;
   --sk-go-fill-soft: #f8fafc;
   --sk-go-icon: #64748b;
+
+  /*
+   * The rest of the new UI palette (ETP-6485). Every colour the rules paint is one of these tokens:
+   * no rule below writes a palette colour of its own, and verify/check-source.mjs (G5) keeps it so.
+   * Any of them can be overridden per client, role or user with the ETMSK_Theme preference (the
+   * README lists the keys), and etendo-skin.js derives the hover and soft shades of the ones a
+   * customer is likely to change.
+   *
+   * Brand: the soft violet behind a selected row and a focused field, the slate ramp of glyphs and
+   * secondary text, the lavender table head and its rules, and the link blue of foreign keys.
+   */
+  --sk-on-ink: #ffffff;
+  /* The ink as text on a light surface. etendo-skin.js darkens it when a light ink is set. */
+  --sk-ink-text: var(--sk-go-ink);
+  --sk-ink-soft: #ece8f6;
+  --sk-ink-subtle: #6d7ab6;
+  --sk-ink-line: #8f99c7;
+  --sk-grid-header: #cbcff1;
+  --sk-grid-header-line: #b8bada;
+  --sk-link: #004aca;
+
+  /*
+   * Neutrals: the near-black every translucent grey is mixed from, the rules between cells and
+   * around cards, the pale fills, and the dark inks of headings and tab titles.
+   */
+  --sk-shade: #00030d;
+  --sk-line: #e3e5ea;
+  --sk-line-soft: #eff0f1;
+  --sk-line-gray: #e5e7eb;
+  --sk-line-strong: #d1d5db;
+  --sk-fill-soft: #f9fafb;
+  --sk-fill-muted: #f7f7f9;
+  --sk-ink-gray: #374151;
+  --sk-heading: #1d2433;
+  --sk-tab-title: #1d223a;
+  --sk-nav-chip: #e3e4e6;
+  --sk-placeholder: #c4c8d4;
+
+  /*
+   * Document status badges, the new UI's statusConfig: they mean the same thing whatever the
+   * brand, so they are tokens for completeness rather than for branding.
+   */
+  --sk-status-ink: #2a2c32;
+  --sk-status-neutral: #e5e5e6;
+  --sk-status-done: #008000;
+  --sk-status-warn: #ffcc00;
+  --sk-status-bad: #dc143c;
+  /* Dialog tones (ETP-6556): the new UI's ConfirmModal wash is #ffeb99; the others follow it. */
+  --sk-dialog-warn: #ffeb99;
+  --sk-dialog-warn-ink: #a16207;
+  --sk-dialog-info: var(--sk-ink-soft);
+  --sk-dialog-info-ink: var(--sk-go-ink);
+  --sk-dialog-error: #fde2e8;
+  --sk-dialog-error-ink: var(--sk-status-bad);
 
   --sk-radius: 8px;
   --sk-font: "Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -272,6 +339,7 @@
  * them numeric columns do not line up, which is most of what an ERP grid shows.
  */
 .etskin-on td[class^="OBGridCell"],
+.etskin-on td[class^="OBTreeGridCell"],
 .etskin-on td[class^="OBGridLinkCell"] {
   font-family: var(--sk-font);
   font-size: 13px;
@@ -289,11 +357,13 @@
    stripes and let selection carry the emphasis. */
 .etskin-on td[class^="OBGridCell"],
 .etskin-on td[class^="OBGridCell"][class$="Dark"],
-.etskin-on td[class^="OBGridCell"][class*="Dark"] {
+.etskin-on td[class^="OBGridCell"][class*="Dark"],
+.etskin-on td[class^="OBTreeGridCell"] {
   background-color: var(--sk-surface);
 }
 
-.etskin-on td[class^="OBGridCell"][class*="Over"] {
+.etskin-on td[class^="OBGridCell"][class*="Over"],
+.etskin-on td[class^="OBTreeGridCell"][class*="Over"] {
   background-color: var(--sk-primary-softer);
 }
 
@@ -303,11 +373,13 @@
  * every column and draws the grid full of vertical lines. There is no row level hook to hang it
  * on: SmartClient gives the TR neither a class nor a background.
  */
-.etskin-on td[class^="OBGridCell"][class*="Selected"] {
+.etskin-on td[class^="OBGridCell"][class*="Selected"],
+.etskin-on td[class^="OBTreeGridCell"][class*="Selected"] {
   background-color: var(--sk-primary-soft);
 }
 
-.etskin-on td[class^="OBGridCell"][class*="SelectedViewInactive"] {
+.etskin-on td[class^="OBGridCell"][class*="SelectedViewInactive"],
+.etskin-on td[class^="OBTreeGridCell"][class*="SelectedViewInactive"] {
   background-color: color-mix(in srgb, var(--sk-text) 6%, transparent);
 }
 
@@ -315,7 +387,8 @@
   background-color: color-mix(in srgb, var(--sk-danger) 12%, var(--sk-surface));
 }
 
-.etskin-on td[class^="OBGridCell"][class*="Disabled"] {
+.etskin-on td[class^="OBGridCell"][class*="Disabled"],
+.etskin-on td[class^="OBTreeGridCell"][class*="Disabled"] {
   color: var(--sk-text-faint);
 }
 
@@ -384,6 +457,21 @@
   border-bottom: 1px solid var(--sk-border);
 }
 
+/*
+ * The split view's divider between the list and the form (Show table and form) is a Snapbar core
+ * styles as OBToolbar, so it took the toolbar's rule, corners and pill. SmartClient sizes it without
+ * the border: the divider ended 1px below the view, the view grew a scrollbar, the narrower layout
+ * fitted again on the next redraw, and the scrollbars came and went as the pointer moved (ETP-6493).
+ */
+.etskin-on .splitbar.OBToolbar {
+  border-bottom-width: 0;
+  border-radius: 0;
+}
+
+.etskin-on .splitbar.OBToolbar::before {
+  content: none;
+}
+
 .etskin-on [class^="OBToolbarIconButton"] {
   border-radius: 999px;
   border: 0 none !important;
@@ -391,13 +479,15 @@
   transition: background-color 120ms ease;
 }
 
-.etskin-on [class^="OBToolbarIconButton"][class*="Over"] {
+/* Never on a glyph cell (OBToolbarIconButton_icon_*): its background is the glyph's colour under
+   the mask, and a state fill there replaced the glyph with a faint square (ETP-6447). */
+.etskin-on [class^="OBToolbarIconButton"][class*="Over"]:not([class*="_icon_"]) {
   background-color: var(--sk-neutral-soft);
   border: 0 none !important;
 }
 
-.etskin-on [class^="OBToolbarIconButton"][class*="Down"],
-.etskin-on [class^="OBToolbarIconButton"][class*="Selected"] {
+.etskin-on [class^="OBToolbarIconButton"][class*="Down"]:not([class*="_icon_"]),
+.etskin-on [class^="OBToolbarIconButton"][class*="Selected"]:not([class*="_icon_"]) {
   background-color: var(--sk-primary-soft);
   border: 0 none !important;
 }
@@ -508,9 +598,10 @@
   --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h11l5 5v11H4z M8 4v5h6V4 M8 20v-6h8v6'/%3E%3C/svg%3E");
 }
 
+/* Drawn on the 24px grid's centre (x 4-20, y 3-20) so it sits on the toolbar's line like the rest. */
 .etskin-on .OBToolbarIconButton_icon_saveclose,
 .etskin-on .OBToolbarIconButton_icon_savecloseX {
-  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h10l4 4v6 M8 4v4h5V4 M4 14v6h8 M16 17l5 5 M21 17l-5 5'/%3E%3C/svg%3E");
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3h10l4 4v5 M8 3v4h5V3 M4 3v14h8 M15 15l5 5 M20 15l-5 5'/%3E%3C/svg%3E");
 }
 
 .etskin-on .OBToolbarIconButton_icon_saveView {
@@ -552,8 +643,9 @@
   --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.5-8.5a3.5 3.5 0 0 1 4.9 4.9l-8.4 8.5a2 2 0 0 1-2.8-2.8l7.8-7.8'/%3E%3C/svg%3E");
 }
 
+/* Lucide's undo-2, on the 24px grid's centre: the earlier arc ran to the grid's foot and sat low. */
 .etskin-on .OBToolbarIconButton_icon_undo {
-  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7L4 12l5 5 M4 12h10a6 6 0 0 1 0 12h-2'/%3E%3C/svg%3E");
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E");
 }
 
 .etskin-on .OBToolbarIconButton_icon_redo {
@@ -759,12 +851,13 @@
 
 /*
  * The desk is painted once, on the tab set, and everything between it and the sheets is
- * transparent. It is GO's grey, the one of the top bar and the side navigation, whatever the tab on
- * screen: a standard window, the workspace, an EMOS view - which paints its own ground over it - or
- * a window still loading. See the GO frame below for the window strip.
+ * transparent. It is the top bar's lavender, so the bar and the window strip read as the new UI's
+ * one header band, whatever the tab on screen: a standard window, the workspace, an EMOS view -
+ * which paints its own ground over it - or a window still loading. See the GO frame below for the
+ * window strip.
  */
 .etskin-on .OBTabSetMain {
-  background-color: var(--sk-nav-surface);
+  background-color: var(--sk-topbar-surface);
   background-image: none;
 }
 
@@ -1010,9 +1103,21 @@
   padding-inline-start: 12px;
 }
 
-/* The stock left-hand triangle. The chevron replaces it, at the edge the section opens against. */
+/*
+ * The stock left-hand triangle. The chevron replaces it, at the edge the section opens against.
+ * Not display: none - the Selenium suite opens a section by clicking this image, and WebDriver will
+ * not click an element it cannot see. It sits, nearly transparent, over the chevron instead: a
+ * click on it is a click on the header, which is what toggles the section anyway.
+ */
 .etskin-on div[eventproxy*="OBSectionItemButton"] td[class^="OBSectionItemButton_Title"] img {
-  display: none;
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  width: 20px !important;
+  height: 20px !important;
+  margin-top: -10px;
+  opacity: 0.01;
+  z-index: 1;
 }
 
 /*
@@ -1039,11 +1144,198 @@
   margin-top: -4px;
 }
 
+/* ------------------------------------------- notes, attachments, linked items */
+
+/*
+ * The three sections at the foot of every form, in the new UI's values (workspace-ui, measured from
+ * the live app). SmartClient lays them out with absolute positions, so only colour, border, radius
+ * and type change here: every box keeps the size SmartClient gave it. Each section is reached
+ * through the eventproxy attribute SmartClient stamps with the canvas's ID, which is named after
+ * the form item that holds it - isc_OBNoteCanvasItem_N_canvas, isc_OBAttachmentCanvasItem_N_canvas,
+ * isc_OBLinkedItemCanvasItem_N_canvas - and everything the section draws sits inside it.
+ */
+
+/* Notes: the new note is the new UI's dashed "Add Note" box, and each note a soft card. */
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] textarea[class^="OBFormFieldInput"] {
+  background-color: var(--sk-surface);
+  border: 2px dashed var(--sk-ink-line);
+  border-radius: 16px;
+  padding: 8px 12px;
+  font-family: var(--sk-font);
+  font-size: 14px;
+  color: var(--sk-text);
+  box-shadow: none;
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] textarea[class^="OBFormFieldInput"]:focus {
+  border-style: solid;
+  border-color: var(--sk-go-ink);
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td[class^="OBFormButton"] {
+  background-color: var(--sk-go-ink);
+  color: var(--sk-on-ink);
+  border-radius: 999px;
+  text-transform: none;
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td[class^="OBFormButton"][class*="Disabled"] {
+  background-color: color-mix(in srgb, var(--sk-text) 8%, transparent);
+  color: var(--sk-text-muted);
+}
+
+/*
+ * A note is two cells: a 5px one that Core paints as the author bar (its class says whether the note
+ * is the current user's) and the text. The bar takes the new UI's lavender, the user's own its ink.
+ */
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td[class^="OBNoteListGrid"][class$="NoteCell"] {
+  background-color: var(--sk-ink-line);
+  border: 0 none;
+  border-radius: var(--sk-radius) 0 0 var(--sk-radius);
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td.OBNoteListGridCurrentUserNoteCell {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] td.OBNoteListGridCell {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text);
+  background-color: var(--sk-fill-muted);
+  border: 0 none;
+  border-radius: 0 var(--sk-radius) var(--sk-radius) 0;
+  padding-inline: 10px;
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] .OBNoteListGridAuthor,
+.etskin-on div[eventproxy^="isc_OBAttachmentCanvasItem"] td.OBNoteListGridAuthor {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  font-style: normal;
+  color: var(--sk-text-muted);
+}
+
+/*
+ * Core writes the delete link as "[ Delete ]". It is drawn as the new UI's small cross: the word
+ * stays in the link, at no size, so a screen reader still reads it and the click is Core's own.
+ */
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] a.OBNoteListGridDelete {
+  display: inline-block;
+  font-size: 0;
+  text-decoration: none;
+  margin-inline-start: 6px;
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+/* inline-block, so the link takes the cross's size: at no font size an inline link has no height. */
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] a.OBNoteListGridDelete::after {
+  display: inline-block;
+  content: "\2715";
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-text-muted);
+}
+
+.etskin-on div[eventproxy^="isc_OBNoteCanvasItem"] a.OBNoteListGridDelete:hover::after {
+  color: var(--sk-danger);
+}
+
+/* Attachments: the actions as the new UI's rounded chips (their brackets go in etendo-skin-form.js). */
+/*
+ * The buttons fit their text (autoFit), so the padding widens them, and SmartClient places each one
+ * against the last with no gap. The transparent side borders are that gap: the fill and the ring are
+ * clipped to the padding box, inside them.
+ */
+.etskin-on div[eventproxy^="isc_OBAttachmentCanvasItem"] td.OBLinkButtonItem {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sk-ink-gray);
+  text-decoration: none;
+  text-align: center;
+  padding: 0 12px;
+  background-color: var(--sk-surface);
+  background-clip: padding-box;
+  border: 0 none;
+  border-inline: 4px solid transparent;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--sk-line-gray);
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy^="isc_OBAttachmentCanvasItem"] td.OBLinkButtonItem:hover {
+  background-color: var(--sk-fill-soft);
+  color: var(--sk-text);
+}
+
+.etskin-on div[eventproxy^="isc_OBAttachmentCanvasItem"] td.OBNoteListGrid {
+  font-family: var(--sk-font);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sk-text);
+}
+
+/* Linked items: two white panes with a hairline, rows divided by a light line, as in the new UI. */
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] .listGrid {
+  background-color: var(--sk-surface);
+  border: 1px solid var(--sk-line-strong);
+  border-radius: 4px;
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] .OBGridHeaderBar,
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] div[class^="OBGridHeaderCell"],
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridHeaderCell"] {
+  background-color: var(--sk-fill-muted);
+  border-color: var(--sk-line-gray);
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridHeaderCellTitle"] {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sk-text-muted);
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridCell"],
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"] {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-bottom: 1px solid var(--sk-line-gray);
+  padding-inline: 12px;
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridCell"][class*="Over"],
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"][class*="Over"] {
+  background-color: var(--sk-fill-soft);
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridCell"][class*="Selected"],
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"][class*="Selected"] {
+  background-color: var(--sk-ink-soft);
+}
+
+/* The linked records themselves are links to their window: the ink the grid's reference links use. */
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td[class^="OBGridLinkCell"] {
+  color: var(--sk-ink-text);
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy^="isc_OBLinkedItemCanvasItem"] td.OBGridNotificationText {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text-muted);
+}
+
 /* ---------------------------------------------------- navbar and app menu */
 
 /*
- * No rule under the bar: GO's bar and side navigation are one grey frame, and the content below is
- * already a different colour, which is edge enough.
+ * No rule under the bar: the bar and the window strip are one lavender band, and the content below
+ * is already a different colour, which is edge enough.
  */
 .etskin-on .OBTopLayout {
   background-color: var(--sk-topbar-surface);
@@ -1200,29 +1492,29 @@
  * open state is worth marking here rather than leaving to the widget.
  */
 /*
- * GO's utilities are glyphs, not chips: no surface and no shadow, a muted 20px glyph in a 40px square
- * with GO's 8px corners, and a neutral fill only under the pointer or while the control's menu is
- * open. The palette's primary is left to the content, where it means "act".
+ * The new UI's utilities are round white chips: a muted 20px glyph on a 40px white disc, and a
+ * neutral fill under the pointer or while the control's menu is open. The palette's primary is left
+ * to the content, where it means "act".
  */
 .etskin-on .etskin-tray-item {
   margin-inline-end: 0;
-  background-color: transparent;
-  border-radius: var(--sk-radius);
+  background-color: var(--sk-chip-surface);
+  border-radius: 999px;
   box-shadow: none;
-  --sk-icon-color: var(--sk-text-muted);
+  --sk-icon-color: var(--sk-chip-ink);
   transition: background-color 130ms ease;
 }
 
 .etskin-on .etskin-tray-item:hover {
-  background-color: var(--sk-neutral-soft);
-  border-radius: var(--sk-radius);
-  --sk-icon-color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-radius: 999px;
+  --sk-icon-color: var(--sk-ink-text);
 }
 
 .etskin-on .etskin-tray-item.OBNavBarComponentSelected {
-  background-color: var(--sk-border-hairline);
-  border-radius: var(--sk-radius);
-  --sk-icon-color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-radius: 999px;
+  --sk-icon-color: var(--sk-ink-text);
 }
 
 /* The stock widgets bring their own artwork; inside a chip the mask below is the artwork. */
@@ -1314,7 +1606,7 @@
   font-size: 13px !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em;
-  color: var(--sk-primary) !important;
+  color: var(--sk-primary-text) !important;
 }
 
 /* Round, and it stays the same tint family under the pointer: a quiet control like the rest. */
@@ -1530,9 +1822,10 @@
 /* ------------------------------------------------------------- top title */
 
 /*
- * The title of the open view, as GO sets it: 20px semibold, truncated, with where it sits in the
- * menu under it in 12px muted text. The column starts over the content because the brand column to
- * its left is exactly as wide as the side navigation.
+ * The title of the open view, as the new UI sets it: one line, 20px semibold, with the record count
+ * beside it in 12px muted text on the grid, or a chevron and the record on the form. The view's name
+ * never shrinks; the record gives way first. The column starts over the content because the brand
+ * column to its left is exactly as wide as the side navigation.
  */
 .etskin-on .etskinTopTitle {
   background: transparent;
@@ -1540,8 +1833,8 @@
 
 .etskin-on .etskin-top-title {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  gap: 8px;
   height: 100%;
   min-width: 0;
   padding-inline-start: 24px;
@@ -1550,8 +1843,10 @@
 }
 
 .etskin-on .etskin-top-title-main,
-.etskin-on .etskin-top-title-crumb {
+.etskin-on .etskin-top-title-record,
+.etskin-on .etskin-top-title-count {
   display: block;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1564,11 +1859,40 @@
   color: var(--sk-text);
 }
 
-.etskin-on .etskin-top-title-crumb {
+.etskin-on .etskin-top-title-main {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.etskin-on .etskin-top-title-record {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-top-title-count {
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
   color: var(--sk-text-muted);
+}
+
+/* A chevron drawn with two borders, so no glyph depends on the font. */
+.etskin-on .etskin-top-title-sep {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 2px;
+  border-top: 1.5px solid var(--sk-text-muted);
+  border-right: 1.5px solid var(--sk-text-muted);
+  transform: rotate(45deg);
+}
+
+[dir="rtl"] .etskin-on .etskin-top-title-sep,
+.etskin-on[dir="rtl"] .etskin-top-title-sep {
+  transform: rotate(-135deg);
 }
 
 /*
@@ -1581,6 +1905,47 @@
   font-size: 13px !important;
   font-weight: 500 !important;
   color: var(--sk-icon-color) !important;
+}
+
+/*
+ * The stock Application menu, kept when ETMSK_Navigation = topbar: a menu like the toolbar's Actions,
+ * so it is drawn like it - the label in the band's ink with Actions' insets, and the same chevron.
+ * etendo-skin-topbar.js makes the pill as tall as the others and wide enough for both.
+ */
+.etskin-on .etskin-tray-appmenu .OBApplicationMenuButton,
+.etskin-on .etskin-tray-appmenu .OBApplicationMenuButton:hover {
+  color: var(--sk-text) !important;
+  padding: 0 24px 0 14px !important;
+  text-align: start;
+  /* The pill carries the hover and open states; a fill on the cell would cover the chevron. */
+  background-color: transparent;
+  border-radius: 0;
+}
+
+.etskin-on .etskin-tray-appmenu:hover,
+.etskin-on .etskin-tray-appmenu.OBNavBarComponentSelected {
+  background-color: var(--sk-surface);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-tray-appmenu::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  border-inline-end: 1.5px solid var(--sk-text-muted);
+  border-block-end: 1.5px solid var(--sk-text-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* While the menu is open the chevron points back up, as the toolbar menus' do. */
+.etskin-on .etskin-tray-appmenu.OBNavBarComponentSelected::after {
+  margin-top: -1px;
+  transform: rotate(-135deg);
 }
 
 /* The two quick launch buttons are masked further up; in a chip they only need to be centred. */
@@ -1626,12 +1991,85 @@
  */
 .etskin-on .OBMyOBLeftColumn {
   background-color: var(--sk-surface);
-  /*
-   * The column is now a drawer on the trailing edge, opened by Manage workspace and closed the
-   * rest of the time, so the rule that separated it from the portal moves to the side it is
-   * actually on.
-   */
   border-inline-start: 1px solid var(--sk-border);
+}
+
+/*
+ * With the side navigation, etendo-skin-nav.js turns the column into the new UI Home's row of
+ * actions above the widgets (workspace-ui screens/Home): no surface of its own, 16px from the
+ * edges, and each of Core's labels a quiet button - 14px medium on a 5% wash with a 10% hairline,
+ * 8px corners. Core's dialogs open under the label that opened them, as a card.
+ */
+.etskin-on .etskin-home-actions {
+  background-color: transparent;
+  border: 0 none;
+  padding: 16px 16px 0;
+}
+
+/* Prefix match: SmartClient appends the state (Over, Focused) to the label's class. */
+.etskin-on .etskin-home-actions [class^="OBMyOBLeftColumnLink"] {
+  padding: 6px 12px;
+  font-size: 14px !important;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--sk-shade) !important;
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.etskin-on .etskin-home-actions [class^="OBMyOBLeftColumnLink"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  color: var(--sk-shade) !important;
+}
+
+/* The Add Widget and Admin Others popovers (etendo-skin-nav.js, floatDialogs), over the widgets. */
+.etskin-on .etskin-home-dialog {
+  border: 0 !important;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--sk-line), 0 8px 24px color-mix(in srgb, var(--sk-shade) 12%, transparent);
+  background-color: var(--sk-surface);
+}
+
+/* Their buttons and the admin mode box's Publish / Cancel: the popups' pills (ETP-6556). */
+.etskin-on .etskin-home-dialog [class^="OBFormButton"] {
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on .etskin-home-dialog [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+}
+
+/* The admin mode box's text; Core writes the warning in inline red. */
+.etskin-on .etskin-home-dialog p {
+  padding-inline: 12px !important;
+  font-family: var(--sk-font);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-home-dialog p[style*="color:red"] {
+  color: var(--sk-danger) !important;
 }
 
 /*
@@ -1744,6 +2182,74 @@
   box-shadow: var(--sk-shadow-md);
 }
 
+/*
+ * The new UI Home's widget card (workspace-ui WidgetCard): #f5f6fa, 16px corners, no outline, a
+ * 14px semibold title. The stock borders keep their width - SmartClient counted them when it sized
+ * the header and the body - and only lose their colour.
+ */
+.etskin-on .OBWidgetHeader,
+.etskin-on .OBWidgetBody {
+  /* the important beats a transparent fill on the body from a broader rule */
+  background-color: var(--sk-canvas-tint) !important;
+  border-color: transparent;
+}
+
+/* The stock grey box around the list and its empty foot row. */
+.etskin-on .OBWidgetBody .listGrid {
+  border-color: transparent !important;
+}
+
+.etskin-on .OBWidgetHeader {
+  border-radius: 16px 16px 0 0;
+}
+
+.etskin-on .OBWidgetBody {
+  border-radius: 0 0 16px 16px;
+}
+
+.etskin-on .OBWidgetHeaderText {
+  font-size: 14px;
+  color: var(--sk-shade);
+}
+
+/*
+ * A query list widget's grid as the new UI's list (QueryListRenderer): no fills, 12px semibold
+ * column titles in --color-baseline-50, rows ruled in a 10% hairline, links in its blue, and the
+ * row count and Show all in the small muted type of its pager.
+ */
+.etskin-on .OBWidgetBody .OBGridHeaderBar,
+.etskin-on .OBWidgetBody .OBGridBody,
+.etskin-on .OBWidgetBody .OBQueryListGridBody,
+.etskin-on .OBWidgetBody [class^="OBGridCell"],
+.etskin-on .OBWidgetBody [class^="OBGridHeaderCell"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+.etskin-on .OBWidgetBody [class^="OBGridHeaderCell"] {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sk-ink-subtle);
+  border-color: transparent;
+}
+
+.etskin-on .OBWidgetBody [class^="OBGridCell"] {
+  color: var(--sk-shade);
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-shade) 10%, transparent);
+}
+
+.etskin-on .OBWidgetBody .OBGridLinkButton,
+.etskin-on .OBWidgetBody .OBQueryListShowAllLabel {
+  color: var(--sk-primary) !important;
+}
+
+.etskin-on .OBWidgetBody .OBQueryListRowsNumberLabel,
+.etskin-on .OBWidgetBody .OBQueryListShowAllLabel {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-ink-subtle);
+}
+
 /* -------------------------------------------------------------- statusbar */
 
 .etskin-on .OBStatusBar {
@@ -1854,7 +2360,13 @@
  * The transactional filter notice is the one message bar that is always there rather than a reply
  * to something the user did, and it was two bold lines across the full width of the view. It stays
  * as one quiet line: the band tells you it is a notice, the filter button carries a dot, and the
- * sentence explains it once.
+ * sentence explains it once (etendo-skin-grid.js keeps Core from raising it at all).
+ *
+ * Every message wraps, as in stock. The text canvas has overflow visible and SmartClient sizes it
+ * from its scrollWidth, which counts clipped text too, so a one-line rule - on the canvas or on the
+ * handle inside it - widened it past the view instead of cutting it, and the scrollbars that
+ * followed came and went as the pointer moved (ETP-6493). Wrapped, the canvas grows in height, which
+ * the layout makes room for, and an error keeps the end of its sentence.
  */
 .etskin-on [class^="OBMessageBar"] {
   padding-block: 0;
@@ -1867,9 +2379,6 @@
 .etskin-on [class^="OBMessageBarRightMsgText"] {
   font-weight: 400;
   line-height: 26px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .etskin-on [class^="OBMessageBar"] img[src*="mainIcon"] {
@@ -1969,6 +2478,20 @@
   height: 20px !important;
   margin-block: 0 !important;
   margin-inline: 2px 6px !important;
+}
+
+/*
+ * The arrow's cell has no width of its own, so in a column wider than the one the filter was built
+ * for (a resized or saved layout) the table gave it a share of the extra room and the arrow sat in
+ * the middle of it, well inside the box (ETP-6556). The cell keeps the arrow's 28px and the input
+ * takes the rest, so the arrow ends 7px from the edge at any width, as in the other filters.
+ */
+.etskin-on .OBGridFilterBase td[class^="OBFormFieldSelectPickerIcon"] {
+  width: 28px;
+}
+
+.etskin-on .OBGridFilterBase span > table [class^="OBFormFieldSelectInput"] {
+  width: 100% !important;
 }
 
 .etskin-on .OBGridFilterBase span > table td.OBFormField img {
@@ -2205,7 +2728,7 @@
 /* ------------------------------------------------------- side navigation */
 
 /*
- * The panel etendo-skin-nav.js builds when ETSKIN_Navigation is 'sidebar'. It is plain markup
+ * The panel etendo-skin-nav.js builds when ETMSK_Navigation is 'sidebar'. It is plain markup
  * inside one isc.Canvas, so unlike the rest of this file it is styled with ordinary CSS layout
  * rather than around SmartClient's inline geometry - the only thing SmartClient decides here is
  * the width of the canvas.
@@ -2214,10 +2737,10 @@
  * still live under .etskin-on for one reason: if the skin is off the script never runs, and a
  * stray .etskin-nav rule would then be dead weight the browser still has to match.
  *
- * The look is Etendo GO's side navigation restated for Classic: a pale grey panel with a hairline
- * edge, 32px rows, thin 20px glyphs on the sections only, the entries of a section hanging off a
- * guide line under its glyph, and the brand yellow as the one fill that says "you are here". The
- * measurements are GO's own: 240px open and 56px collapsed, the glyph's centre and the guide line
+ * The geometry is Etendo GO's side navigation restated for Classic, in the new UI's colours: a pale
+ * grey panel with a hairline edge, 32px rows, thin 20px glyphs on the sections only, the entries of
+ * a section hanging off a guide line under its glyph, and one neutral fill that says "you are here".
+ * The measurements are GO's own but for the width, which is the new UI's: 260px open and 56px collapsed, the glyph's centre and the guide line
  * both at 33px, and every label - section or entry - starting at 52px.
  */
 
@@ -2231,6 +2754,64 @@
   font-family: var(--sk-font);
   background-color: var(--sk-nav-surface);
   border-inline-end: 1px solid var(--sk-nav-border);
+}
+
+/*
+ * The brand heads the panel, as in the new UI: the company's logo and Etendo's on the panel's own
+ * surface, with the panel's right rule and a hairline under it where the top bar's floor is. The
+ * row is etendo-skin-nav.js's; the logos are core's, moved there by etendo-skin-topbar.js. Collapsed
+ * to the rail, the logos are hidden and the head keeps only its toggle.
+ */
+.etskin-on .etskinNavBrand {
+  background-color: var(--sk-nav-surface);
+  border-inline-end: 1px solid var(--sk-nav-border);
+  box-shadow: inset 0 -1px 0 var(--sk-nav-border);
+  box-sizing: border-box;
+}
+
+.etskin-on .etskinNavBrandCollapsed img[src*="ShowImageLogo"] {
+  max-width: 36px;
+  height: auto;
+}
+
+.etskin-on .etskinNavBrandCollapsed a[href*="etendo"] {
+  display: none;
+}
+
+/*
+ * The open / close toggle ends the brand head, as in the new UI: right of the logos while the panel
+ * is open, alone at the top of the rail while it is closed. The panel's own head then keeps only its
+ * filter (etskinNavHeaded); without the brand head the toggle stays in the panel's head as before.
+ */
+/* Behind the content as it slides, the panel's surface, so the panel reads as narrowing or widening. */
+.etskin-on .etskinNavRow {
+  background-color: var(--sk-nav-surface);
+}
+
+.etskin-on .etskin-nav-headtoggle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.etskin-on .etskin-nav-headtoggle .etskin-nav-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--sk-radius);
+}
+
+.etskin-on .etskin-nav-headtoggle .etskin-nav-toggle::before {
+  width: 20px;
+  height: 20px;
+  -webkit-mask-size: 20px 20px;
+  mask-size: 20px 20px;
+}
+
+.etskin-on .etskinNavHeaded .etskin-nav-head > .etskin-nav-toggle,
+.etskin-on .etskinNavHeaded .etskin-nav-collapsed .etskin-nav-head::after {
+  display: none;
 }
 
 /* -------------------------------------------------------------- nav head */
@@ -2265,12 +2846,12 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  height: 36px;
+  height: 40px;
   box-sizing: border-box;
-  padding-inline: 10px;
-  background-color: var(--sk-surface);
-  border: 1px solid var(--sk-nav-border);
-  border-radius: var(--sk-radius-sm);
+  padding-inline: 12px;
+  background-color: var(--sk-nav-search);
+  border: 1px solid transparent;
+  border-radius: 8px;
   transition: border-color 130ms ease, box-shadow 130ms ease;
 }
 
@@ -2366,14 +2947,13 @@
   padding: 0 0 12px 0;
 }
 
-/* ---------------------------------------------------------- group titles */
+/* ------------------------------------------------------- recents title */
 
 /*
  * GO's group titles: 12px, regular weight, muted, 16px in from the edge, 16px above and 4px below.
  * Discreet on purpose - they separate, they do not compete with the entries.
  */
-.etskin-on .etskin-nav-recents-title,
-.etskin-on .etskin-nav-section-title {
+.etskin-on .etskin-nav-recents-title {
   padding: 16px 16px 4px 16px;
   font-size: 12px;
   font-weight: 400;
@@ -2384,37 +2964,30 @@
 /* -------------------------------------------------------------- recents */
 
 /*
- * The recent views read as the entries of a section: the same 32px rows, the same guide line, the
- * same 52px label start. The chips they used to be were a second visual language in the panel.
+ * The recent views as the new UI shows them: a wrap of pills under the title, in workspace-ui's
+ * chip colours (--ui-chip-bg, darker under the pointer as --ui-chip-hover).
  */
 .etskin-on .etskin-nav-chips {
-  position: relative;
-  padding-block: 2px;
-}
-
-.etskin-on .etskin-nav-chips::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 33px;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: var(--sk-nav-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 16px 8px 16px;
 }
 
 .etskin-on .etskin-nav-chip {
   display: block;
-  width: 100%;
-  height: 32px;
-  padding: 0 16px 0 52px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 12px;
   font-family: var(--sk-font);
   font-size: 14px;
   font-weight: 400;
-  line-height: 32px;
+  line-height: 30px;
   text-align: start;
   color: var(--sk-text);
-  background: transparent;
+  background-color: var(--sk-nav-chip);
   border: 0 none;
+  border-radius: 999px;
   cursor: pointer;
   overflow: hidden;
   white-space: nowrap;
@@ -2423,7 +2996,7 @@
 }
 
 .etskin-on .etskin-nav-chip:hover {
-  background-color: var(--sk-neutral-soft);
+  background-color: var(--sk-nav-highlight);
 }
 
 .etskin-on .etskin-nav-chip:focus-visible {
@@ -2494,10 +3067,9 @@
 
 /*
  * The open view. A section row that carries the mark - its entry is inside a closed section - is
- * filled yellow edge to edge, border included. An entry that carries it gets a yellow band that
- * starts at its own guide line and stops 8px short of the edge, so the line reads as running into
- * the band. The label takes the medium or semibold weight GO uses; the text colour stays the text
- * colour, which on this yellow is the most legible there is.
+ * filled edge to edge, border included. An entry that carries it gets a band with the new UI's 8px
+ * corners that starts at its own guide line and stops 8px short of the edge, so the line reads as
+ * running into the band. The label takes a medium or semibold weight.
  */
 .etskin-on .etskin-nav-row-top.etskin-nav-current,
 .etskin-on .etskin-nav-row-top.etskin-nav-current:hover {
@@ -2506,6 +3078,7 @@
   color: var(--sk-nav-on-highlight);
   background-color: var(--sk-nav-highlight);
   border-inline-start-color: var(--sk-nav-highlight);
+  border-radius: 8px;
 }
 
 .etskin-on .etskin-nav-row:not(.etskin-nav-row-top).etskin-nav-current,
@@ -2523,10 +3096,11 @@
   top: 0;
   bottom: 0;
   background-color: var(--sk-nav-highlight);
+  border-radius: 8px;
 }
 
 /*
- * An open section holding the open view keeps its yellow start border and goes medium, as GO does,
+ * An open section holding the open view keeps a start border in the highlight and goes medium,
  * so the eye can travel from the section to the band below it. A folder inside the section that
  * holds it just goes medium.
  */
@@ -2541,7 +3115,7 @@
 
 /* ---------------------------------------------------------------- icons */
 
-/* Thin, 20px and muted, as GO draws them; full text colour on the yellow. */
+/* Thin, 20px and muted, as GO draws them; full text colour on the highlight. */
 .etskin-on .etskin-nav-icon {
   position: relative;
   z-index: 1;
@@ -2575,6 +3149,36 @@
   width: 20px;
   height: 20px;
   object-fit: contain;
+}
+
+/* What a row below a section opens: folder, window, report, process, form, view or link. */
+
+.etskin-on .etskin-nav-icon-folder {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h5l2 2h11v10H3z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-window {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3z M3 9h18'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-report {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l3 3v15H6z M15 3v4h4 M9 12h6 M9 16h5'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-process {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5l10 7-10 7z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-form {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16H5z M9 9h6 M9 13h6 M9 17h3'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-view {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12c3-5 17-5 20 0-3 5-17 5-20 0z M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-nav-icon-external {
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6 M20 4l-9 9 M18 13v7H4V6h7'/%3E%3C/svg%3E");
 }
 
 /*
@@ -2731,12 +3335,8 @@
  * the flow. Clearing the box drops both classes and the panel is back to whatever the user had
  * expanded - the open state was never thrown away.
  */
-/*
- * While filtering, the matches are what matters: the group titles and the recent views would only
- * stand between them.
- */
-.etskin-on .etskin-nav-filtering .etskin-nav-tree > .etskin-nav-section-title,
-.etskin-on .etskin-nav-filtering .etskin-nav-tree > .etskin-nav-recents-slot {
+/* While filtering, the matches are what matters: the recent views would only stand between them. */
+.etskin-on .etskin-nav-filtering .etskin-nav-recents-slot {
   display: none;
 }
 
@@ -2781,7 +3381,8 @@
   border-radius: var(--sk-radius);
 }
 
-.etskin-on .etskin-nav-collapsed .etskin-nav-toggle::before {
+.etskin-on .etskin-nav-collapsed .etskin-nav-toggle::before,
+.etskin-on .etskinNavBrandCollapsed .etskin-nav-toggle::before {
   width: 20px;
   height: 20px;
   -webkit-mask-size: 20px 20px;
@@ -2834,14 +3435,6 @@
  */
 .etskin-on .etskin-nav-rail {
   display: none;
-}
-
-/* Between two groups of tiles, the rail's stand-in for a group title. */
-.etskin-on .etskin-nav-rail-gap {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 1px;
-  background-color: var(--sk-nav-border);
 }
 
 .etskin-on .etskin-nav-collapsed .etskin-nav-rail {
@@ -3110,19 +3703,6 @@
   pointer-events: none;
 }
 
-/*
- * The record count, back from the blank column it used to sit in. Muted and unboxed: it is a
- * readout, and nothing on the strip should invite a click except the things that take one.
- */
-.etskin-on .etskin-tb-count {
-  font-family: var(--sk-font);
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--sk-text-muted);
-  white-space: nowrap;
-  padding-inline-end: 12px;
-}
-
 /* ---------------------------------------------------------- toolbar menus */
 
 /*
@@ -3196,71 +3776,59 @@
 
 /*
  * The document status, wherever it is shown: a grid cell here, or any screen that asks
- * OB.ETSkin.statusBadge for one. Five tones,
- * one rule each, and the tone is decided in JavaScript from the status value - see STATUS_TONES in
- * etendo-skin.js for which value takes which tone and why.
+ * OB.ETSkin.statusBadge for one. Five tones, one rule each, and the tone is decided in JavaScript
+ * from the status value - see STATUS_TONES in etendo-skin.js for which value takes which tone and
+ * why. That mapping is the skin's own and is kept as it is.
  *
- * The badge is sized to sit inside a 38px grid row without changing it, and it is allowed to
- * ellipsize rather than to widen its column: Closed - Order Created is a long name and a status
- * column that grew to fit it would take the room from the columns that carry the document.
+ * The look is the new UI's Tag: a filled pill, white text on the strong tones and dark text on the
+ * yellow and the grey, in workspace-ui's tag colours (success #008000, warning #FFCC00, error
+ * #DC143C, draft #E5E5E6) and its accent for the primary tag. It is allowed to ellipsize rather
+ * than to widen its column: Closed - Order Created is a long name and a status column that grew to
+ * fit it would take the room from the columns that carry the document.
  */
 .etskin-on .etskin-status {
   display: inline-block;
   max-width: 100%;
   padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 15px;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   vertical-align: middle;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border: 1px solid transparent;
+  border: 0 none;
   border-radius: 999px;
 }
 
 /* Not started, or not a state anybody acts on. */
 .etskin-on .etskin-status-neutral {
-  color: var(--sk-text-muted);
-  background-color: var(--sk-neutral-soft);
-  border-color: var(--sk-border);
+  color: var(--sk-status-ink);
+  background-color: var(--sk-status-neutral);
 }
 
-/* Under way. The working state is the primary tone rather than green, so that green is left to
-   mean finished and the two cannot be confused down a column. */
+/* The new UI's primary tag: transferred, re-opened. */
 .etskin-on .etskin-status-active {
-  color: var(--sk-primary);
-  background-color: var(--sk-primary-soft);
-  border-color: color-mix(in srgb, var(--sk-primary) 30%, transparent);
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
 }
 
-/* Finished. */
+/* Booked, closed, posted, accepted. */
 .etskin-on .etskin-status-done {
-  color: var(--sk-success);
-  background-color: color-mix(in srgb, var(--sk-success) 12%, var(--sk-surface));
-  border-color: color-mix(in srgb, var(--sk-success) 32%, transparent);
+  color: #fff;
+  background-color: var(--sk-status-done);
 }
 
-/* Wants attention but is not a failure. */
+/* Under way, modified, printed, being evaluated. */
 .etskin-on .etskin-status-warn {
-  color: var(--sk-warning);
-  background-color: color-mix(in srgb, var(--sk-warning) 14%, var(--sk-surface));
-  border-color: color-mix(in srgb, var(--sk-warning) 34%, transparent);
+  color: var(--sk-status-ink);
+  background-color: var(--sk-status-warn);
 }
 
-/* Voided, rejected, refused or in error. */
+/* Voided, rejected, inactive, not paid or in error. */
 .etskin-on .etskin-status-bad {
-  color: var(--sk-danger);
-  background-color: color-mix(in srgb, var(--sk-danger) 11%, var(--sk-surface));
-  border-color: color-mix(in srgb, var(--sk-danger) 32%, transparent);
-}
-
-/* A selected grid row inverts its own text colour, and a badge inside it must not be left reading
-   its tone against the selection fill. */
-.etskin-on .OBGridRowSelected .etskin-status,
-.etskin-on .OBGridRowSelectedOver .etskin-status {
-  background-color: var(--sk-surface);
+  color: #fff;
+  background-color: var(--sk-status-bad);
 }
 
 /* ----------------------------------------------------------- accessibility */
@@ -3286,6 +3854,8 @@
  * color-mix is resolved where it is declared and would otherwise keep the old accent.
  */
 .etskin-on .etskin-go {
+  /* The split view's focus mark in the accent rather than Classic's yellow, which the new UI lacks. */
+  --sk-marker: var(--sk-go-ink);
   --sk-primary: var(--sk-go-ink);
   --sk-on-primary: var(--sk-surface);
   --sk-primary-hover: var(--sk-go-ink-hover);
@@ -3296,10 +3866,36 @@
 
 /* ---------------------------------------------------------------- GO toolbar */
 
-/* GO's action bar: muted glyphs in 8px squares, a neutral fill under the pointer. */
+/*
+ * The new UI's action bar: one pill holding the whole strip - muted glyphs in 8px squares, a neutral
+ * fill under the pointer. The pill is a pseudo-element inset inside the toolbar, because SmartClient
+ * places the toolbar and its members with inline geometry a margin would fight; the members are
+ * absolutely positioned children, so they paint over it.
+ */
 .etskin-on .etskin-go .OBToolbar {
   --sk-icon-color: var(--sk-go-icon);
-  border-bottom-color: var(--sk-nav-border);
+  border-bottom-color: transparent;
+}
+
+.etskin-on .etskin-go .OBToolbar::before {
+  content: "";
+  position: absolute;
+  inset: 4px 8px;
+  border-radius: 999px;
+  /* --ui-group-bg: white at 40% over the lavender. */
+  background-color: rgb(255 255 255 / 40%);
+  pointer-events: none;
+}
+
+/*
+ * Refresh is drawn like every other glyph of the pill: round, with no fill or ring of its own.
+ * workspace-ui's TopToolbar fills it with the table header's lavender (#cbcff1); in the shell that
+ * read as one button out of line with the rest, so it was dropped on review (ETP-5931).
+ */
+.etskin-on .etskin-go [data-etskin-group="record"] {
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .etskin-on .etskin-go [class^="OBToolbarIconButton"] {
@@ -3315,15 +3911,17 @@
   --sk-icon-color: var(--sk-text);
 }
 
-/* Save is GO's primary button: the ink, filled, with the same corners as everything else. */
+/* Save is the form's primary button: the ink, filled, round like New. */
 .etskin-on .etskin-go .etskin-tb-primary {
-  border-radius: var(--sk-radius);
+  border-radius: 999px;
   box-shadow: none;
 }
 
+/* Actions reads as the new UI's "Available Process": a word and a chevron on the pill, no outline. */
 .etskin-on .etskin-go .etskin-tb-actions {
-  border-color: var(--sk-nav-border);
+  border-color: transparent;
   border-radius: var(--sk-radius);
+  background-color: transparent;
 }
 
 .etskin-on .etskin-go .etskin-tb-actions:hover {
@@ -3383,31 +3981,57 @@
 
 /* ------------------------------------------------------------------ GO grid */
 
-/* GO's table: 14px rows on a hairline, a quiet header, neutral hover and selection. */
+/*
+ * The new UI's table, measured from workspace-ui: 12.5px cells ruled both ways in --ui-line-soft, a
+ * lavender header (--ui-table-head-bg) with its columns parted by --ui-head-sep, a 5% neutral hover
+ * (--ui-hover) and a pale violet selection (--ui-row-selected).
+ */
 .etskin-on .etskin-go td[class^="OBGridCell"],
+.etskin-on .etskin-go td[class^="OBTreeGridCell"],
 .etskin-on .etskin-go td[class^="OBGridLinkCell"] {
-  font-size: 14px;
-  border-color: var(--sk-nav-border);
-  padding: 0 12px;
+  font-size: 12.5px;
+  border-width: 0 1px 1px 0;
+  border-color: var(--sk-line-soft);
+  padding: 0 8px;
 }
 
-.etskin-on .etskin-go td[class^="OBGridCell"][class*="Over"] {
-  background-color: var(--sk-go-fill-soft);
+.etskin-on .etskin-go td[class^="OBGridCell"][class*="Over"],
+.etskin-on .etskin-go td[class^="OBTreeGridCell"][class*="Over"] {
+  background-color: color-mix(in srgb, #000 5%, var(--sk-surface));
 }
 
-.etskin-on .etskin-go td[class^="OBGridCell"][class*="Selected"] {
-  background-color: var(--sk-go-fill);
+.etskin-on .etskin-go td[class^="OBGridCell"][class*="Selected"],
+.etskin-on .etskin-go td[class^="OBTreeGridCell"][class*="Selected"] {
+  background-color: var(--sk-ink-soft);
 }
 
 .etskin-on .etskin-go .OBGridHeaderBar {
-  border-color: var(--sk-nav-border);
+  background-color: var(--sk-grid-header);
+  border-color: var(--sk-grid-header-line);
+}
+
+.etskin-on .etskin-go td[class^="OBGridHeaderCell"],
+.etskin-on .etskin-go div[class^="OBGridHeaderCell"] {
+  border-width: 0 1px 0 0;
+  border-style: solid;
+  border-color: var(--sk-grid-header-line);
 }
 
 .etskin-on .etskin-go [class^="OBGridHeaderCellTitle"] {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sk-text);
-  padding: 0 12px;
+  font-size: 12.8px;
+  font-weight: 500;
+  color: rgb(0 0 0 / 87%);
+  padding: 0 8px;
+}
+
+/* A reference cell's link to its record (etendo-skin-grid.js), in the new UI's link blue. */
+.etskin-on .etskin-go .etskin-fk {
+  color: var(--sk-link);
+  cursor: pointer;
+}
+
+.etskin-on .etskin-go .etskin-fk:hover {
+  text-decoration: underline;
 }
 
 /* ------------------------------------------------------------ GO child tabs */
@@ -3445,26 +4069,39 @@
 /* ------------------------------------------------------------------ GO form */
 
 /*
- * Fields as GO draws them: a box with a hairline and 8px corners on the pale fill, the ink and a
- * ring when focused, the danger colour when wrong, no fill when read-only. The combos and the
- * pickers are two cells - the input and its button - so the box goes on the control that holds
- * both, and the input inside it gives up its own.
+ * Fields as the new UI draws them (workspace-ui TextInput, decided in ETP-6282): no box, a 5% neutral
+ * fill with rounded top corners over a 2px rule; darker on hover; the pale violet and the ink when
+ * focused; the danger colour when wrong; no fill and a dotted rule when read-only. The label stays
+ * above the field, so the Application Dictionary's four-column layout is untouched, and the height
+ * stays the skin's (32px). The combos and the pickers are two cells - the input and its button - so
+ * the field goes on the control that holds both, and the input inside it gives up its own.
  */
 .etskin-on .etskin-go [class^="OBFormFieldInput"],
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"],
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"],
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"] {
-  background-color: var(--sk-surface);
-  border: 1px solid var(--sk-nav-border);
-  border-radius: var(--sk-radius);
+  color: color-mix(in srgb, var(--sk-shade) 80%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
+  border: 0 none;
+  border-bottom: 2px solid color-mix(in srgb, var(--sk-shade) 30%, transparent);
+  border-radius: 4px 4px 0 0;
   box-shadow: none;
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"] [class^="OBFormFieldSelectInput"] {
+  color: inherit;
   background-color: transparent;
   border: 0 none;
   border-radius: 0;
   box-shadow: none;
+}
+
+.etskin-on .etskin-go [class^="OBFormFieldInput"]:hover,
+.etskin-on .etskin-go [class^="OBFormFieldDateInput"]:hover,
+.etskin-on .etskin-go [class^="OBFormFieldNumberInput"]:hover,
+.etskin-on .etskin-go [class^="OBFormFieldSelectControl"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--sk-shade) 100%, transparent);
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldInput"][class*="Focused"],
@@ -3474,17 +4111,19 @@
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"]:focus,
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"]:focus,
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"]:focus-within {
-  background-color: var(--sk-surface);
-  border-color: var(--sk-go-ink);
-  box-shadow: 0 0 0 2px var(--sk-focus-ring);
+  color: var(--sk-ink-text);
+  background-color: var(--sk-ink-soft);
+  border-bottom-color: var(--sk-go-ink);
+  box-shadow: none;
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldInput"][class*="Error"],
 .etskin-on .etskin-go [class^="OBFormFieldDateInput"][class*="Error"],
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"][class*="Error"],
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"][class*="Error"] {
-  border-color: var(--sk-danger);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-danger) 16%, transparent);
+  background-color: color-mix(in srgb, var(--sk-danger) 8%, transparent);
+  border-bottom-color: var(--sk-danger);
+  box-shadow: none;
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldInput"][class*="Disabled"],
@@ -3492,8 +4131,8 @@
 .etskin-on .etskin-go [class^="OBFormFieldNumberInput"][class*="Disabled"],
 .etskin-on .etskin-go [class^="OBFormFieldSelectControl"][class*="Disabled"] {
   background-color: transparent;
-  border-style: solid;
-  border-color: var(--sk-nav-border);
+  border-bottom: 2px dotted color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  border-radius: 8px 8px 0 0;
 }
 
 .etskin-on .etskin-go [class^="OBFormFieldLabel"] {
@@ -3520,31 +4159,59 @@
 .etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"][eventproxy$="_background"]:has(> table) {
   margin-inline-start: -4px;
   width: calc(100% - 16px) !important;
-  background-image: linear-gradient(to right, var(--sk-section-title), transparent);
-  background-position: left bottom;
-  background-repeat: no-repeat;
-  /* Half the form's width, the fade included: a rule under a heading, not a divider across the form. */
-  background-size: 50% 1px;
 }
 
-[dir="rtl"] .etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"][eventproxy$="_background"]:has(> table),
-.etskin-on[dir="rtl"] .etskin-go div[eventproxy*="OBSectionItemButton"][eventproxy$="_background"]:has(> table) {
-  background-image: linear-gradient(to left, var(--sk-section-title), transparent);
-  background-position: right bottom;
-}
-
+/*
+ * The new UI draws each section as a white card with an icon and a chevron in its header. The
+ * fields of a section are rows of the same form table as every other section, so nothing can wrap
+ * them; the header is what becomes the card's head - a rounded, outlined band with a glyph before
+ * the title - and the fields follow under it.
+ */
 .etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"] > table {
   width: 100% !important;
+  position: relative;
+  /* The title follows the card down by half the gap above it. */
+  top: 4px;
   background-color: transparent;
-  box-shadow: none;
-  border-radius: 0;
   border: 0 none;
 }
 
+/*
+ * The card is drawn on the slot SmartClient gives the header, not on the table inside it: the slot
+ * has the exact height and clips, while the table is 1px taller than the slot, which cut the
+ * hairline's bottom edge off every closed section. The card leaves 8px of the slot above it, so
+ * every card has the same gap (workspace-ui's sections are gap-2) - before the first one too.
+ * workspace-ui's card: 12px corners and a hairline, no shadow; the hairline is a step darker than its
+ * gray-200 so the cards read apart on the white sheet (ETP-6448).
+ */
+.etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"][eventproxy$="_background"]:has(> table)::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0 0 0;
+  background-color: var(--sk-surface);
+  box-shadow: inset 0 0 0 1px var(--sk-line-strong);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
 .etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"] td[class^="OBSectionItemButton_Title"] {
-  font-size: 14px;
-  color: var(--sk-section-title);
-  padding-inline-start: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sk-heading);
+  padding-inline-start: 16px;
+}
+
+.etskin-on .etskin-go div[eventproxy*="OBSectionItemButton"] td[class^="OBSectionItemButton_Title"]::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 12px;
+  vertical-align: -3px;
+  background-color: var(--sk-section-title);
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6z M14 3v4h4'/%3E%3C/svg%3E");
+  -webkit-mask: var(--sk-icon) center / 16px 16px no-repeat;
+  mask: var(--sk-icon) center / 16px 16px no-repeat;
 }
 
 .etskin-on .etskin-go .etskin-section-chevron {
@@ -3552,13 +4219,14 @@
 }
 
 /*
- * GO form density: 12px labels over 28px fields, one step below the 13px and 32px the rest of the
+ * GO form density: 12px labels over 28px fields (comfortable; --sk-form-field-height follows the
+ * density preference), one step below the 13px and 32px the rest of the
  * skin uses, so a section title is no longer the same size as what it groups. Only the record form
  * of a standard window; grids, filters and popups keep the configured density. The arrow is the
  * 21px list image SmartClient draws at 32px, brought back to its size.
  */
 .etskin-on .etskin-go .OBViewForm {
-  --sk-field-height: 28px;
+  --sk-field-height: var(--sk-form-field-height, 28px);
 }
 
 .etskin-on .etskin-go .OBViewForm [class^="OBFormFieldLabel"] {
@@ -3583,10 +4251,50 @@
   margin-inline: 2px 6px !important;
 }
 
-/* The record's heading and its facts, on white rather than on the tint. */
+/* A spacer etendo-skin-form.js took to no height (an orphan of a hidden section) still had the
+   12px of the cell's line box; the cell gives it up as well. */
+.etskin-on .etskin-go .OBViewForm td.formCell:has(> span[style*="height:0px"]:only-child) {
+  font-size: 0;
+  line-height: 0;
+}
+
+/*
+ * The record's heading and its facts float on the window's ground, as the new UI's form draws them
+ * above its first card: no fill, no rule, no card of their own (ETP-5931, variant D on review).
+ */
 .etskin-on .etskin-go .OBStatusBar {
-  background-color: var(--sk-surface);
-  border-bottom-color: var(--sk-nav-border);
+  background-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/*
+ * The form's fields stand on one white sheet, drawn as the new UI's card: a hairline ring and 12px
+ * corners. In the new UI every section is a card that holds its fields; here the fields are rows of
+ * the form's one table, so the sheet is the card that holds them all, and each section keeps its
+ * card head inside it.
+ */
+.etskin-on .etskin-go .OBViewForm {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--sk-line-gray);
+}
+
+/*
+ * Where the form ends and the lines begin: the child tab strip under a form takes the new UI's
+ * panel surface (--color-baseline-10) with a hairline along its top. A pseudo-element draws the
+ * line, above the tab buttons SmartClient places over the strip, since a border would grow it.
+ */
+.etskin-on .etskin-go .OBTabBarChild {
+  background-color: var(--sk-canvas-tint);
+}
+
+.etskin-on .etskin-go .OBTabBarChild::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background-color: var(--sk-line-strong);
+  z-index: 2147483000;
+  pointer-events: none;
 }
 
 .etskin-on .etskin-go .etskin-record-title {
@@ -3890,58 +4598,14 @@
 /* --------------------------------------------------------- GO action row */
 
 /*
- * The list's action row as GO lays it out: Filters first, an outlined button with its funnel, its
- * word and - while filters are in force - their count; New as the filled primary with its word; the
- * rest quiet glyphs. In the form, Save carries its word instead, filled while there is something to
- * save and outlined while there is not.
+ * The list's action row: New as the filled primary with its word; the rest quiet glyphs. In the
+ * form, Save carries its word instead, filled while there is something to save and outlined while
+ * there is not.
  */
-.etskin-on .etskin-tb-filters {
-  border: 1px solid var(--sk-nav-border);
-  border-radius: var(--sk-radius);
-  background-color: var(--sk-surface);
-  box-sizing: border-box;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.etskin-on .etskin-tb-filters:hover,
-.etskin-on .etskin-tb-filters[aria-pressed="true"] {
-  border-color: var(--sk-border-strong);
-  background-color: var(--sk-go-fill-soft);
-}
-
-.etskin-on .etskin-tb-filters::after {
-  content: var(--sk-filters-label, "") attr(data-badge);
-  position: absolute;
-  inset-inline-start: 34px;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  font-family: var(--sk-font);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--sk-text);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.etskin-on .OBToolbarIconButton_icon_etskinFilters {
-  background-image: none;
-  background-color: var(--sk-go-icon);
-  -webkit-mask-position: 11px center;
-  mask-position: 11px center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 16px 16px;
-  mask-size: 16px 16px;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E");
-}
-
 .etskin-on .etskin-go .etskin-tb-new {
   --sk-icon-color: var(--sk-surface);
   background-color: var(--sk-go-ink);
-  border-radius: var(--sk-radius);
+  border-radius: 999px;
   transition: background-color 120ms ease;
 }
 
@@ -3949,7 +4613,8 @@
   background-color: var(--sk-go-ink-hover);
 }
 
-.etskin-on .etskin-go .etskin-tb-new [class^="OBToolbarIconButton"][class*="Over"] {
+/* Not the glyph cell: its background is the glyph's mask, and clearing it hid the icon on hover. */
+.etskin-on .etskin-go .etskin-tb-new [class^="OBToolbarIconButton"][class*="Over"]:not([class*="_icon_"]) {
   background-color: transparent;
 }
 
@@ -4000,24 +4665,1497 @@
 /*
  * The frame around every tab takes GO's treatment, whatever the tab shows, so the strip never changes
  * colour from one tab to the next: the window strip on the grey of the approved top bar and side
- * navigation, like the desk, and the selected window tab the top edge of the sheet under it, outlined
- * by a hairline rather than underlined in the primary. A standard window is one white sheet - the gaps
+ * navigation, like the desk, and the selected window tab the top edge of the sheet under it, underlined
+ * in the ink as the new UI marks it. A standard window is one white sheet - the gaps
  * between its toolbar, form, split and child tabs white too instead of showing the desk. Only colours
  * change here: every size is SmartClient's, so the tabs and the windows work exactly as before.
  */
 .etskin-on .OBTabBarMain {
-  box-shadow: inset 0 -1px 0 0 var(--sk-nav-border);
+  background-color: var(--sk-tabbar-surface);
 }
 
 .etskin-on [class^="OBTabBarButtonMainTop"][class*="Selected"] {
-  box-shadow: inset 1px 0 0 0 var(--sk-nav-border), inset -1px 0 0 0 var(--sk-nav-border),
-    inset 0 1px 0 0 var(--sk-nav-border);
+  background-color: var(--sk-tab-active);
+  box-shadow: inset 0 -2px 0 0 var(--sk-tab-active-line);
+}
+
+/*
+ * Every window tab has the new UI's shape (workspace-ui WindowTab): 36px tall - the strip's layout
+ * margins in etendo-skin.js - with 12px top corners, whatever its state, the workspace included.
+ */
+.etskin-on .OBTabBarMain [class^="OBTabBarButtonMainTop"] {
+  border-radius: 12px 12px 0 0;
+}
+
+/* The new UI's 8px inset, the 8px before the close X, and a 220px cap on the whole tab: the name
+   gives way with an ellipsis. SmartClient sizes the tab to its label, so capping the name caps it. */
+.etskin-on .OBTabBarMain [class^="OBTabBarButtonMainTitle"] {
+  padding: 0 8px;
+}
+
+.etskin-on .OBTabBarMain [class^="OBTabBarButtonMainTitle"] table td:first-child {
+  display: inline-block;
+  /* 220 less the insets, the close X and the gap before it; the folder glyph is inside this cell */
+  max-width: 178px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.etskin-on .OBTabBarMain [class^="OBTabBarButtonMainTitle"] table td + td {
+  padding-left: 8px !important;
+}
+
+/* The new UI's window tab label: 14px medium in a dark slate, the selected one no heavier. */
+.etskin-on [class^="OBTabBarButtonMainTitle"] {
+  font-size: 14px;
+  color: var(--sk-tab-title);
+}
+
+.etskin-on [class^="OBTabBarButtonMainTitle"][class*="Selected"] {
+  font-weight: 500;
+}
+
+/*
+ * The new UI's window tabs: a folder glyph before each window's name, and a house for the workspace.
+ * Core gives the tabs no hook of their own, so the label's markup tells them apart: a window tab can
+ * be closed, and its title cell nests a table holding the name and the close icon; the workspace
+ * cannot, and its title cell holds the bare word. The glyph goes on the cell that holds the word.
+ * The calendar's Day / Week / Month tabs reuse the same button class, so the rule names the strip.
+ * The workspace keeps its word, because its title is also the document title and is saved into the
+ * URL's state - emptying it to shrink the tab to the house would leak into both.
+ */
+.etskin-on .OBTabBarMain [class^="OBTabBarButtonMainTitle"] table td:first-child::before,
+.etskin-on .OBTabBarMain td[class^="OBTabBarButtonMainTitle"][align]:not(:has(table))::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+  background-color: currentColor;
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 6.5h6l2 2h10v10.5H3z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--sk-icon) center / 16px 16px no-repeat;
+  mask: var(--sk-icon) center / 16px 16px no-repeat;
+}
+
+.etskin-on .OBTabBarMain td[class^="OBTabBarButtonMainTitle"][align]:not(:has(table)) {
+  /* The workspace shows only its house, as the new UI's Home button. The word stays in the markup
+     (and in the document title and the URL state); it is only not painted. */
+  font-size: 0;
+}
+
+.etskin-on .OBTabBarMain td[class^="OBTabBarButtonMainTitle"][align]:not(:has(table))::before {
+  margin-inline-end: 0;
+  --sk-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7 M5.5 9.5V20h5v-6h3v6h5V9.5'/%3E%3C/svg%3E");
+}
+
+/*
+ * The workspace tab is the new UI's Home button (workspace-ui WindowTabs): a 32px disc in
+ * --color-baseline-0 with an 18px house, filled with the ink and the house in its contrast colour on
+ * hover and while the workspace is the open tab. SmartClient draws a tab as two sibling canvases, its
+ * shape and its label, so the shape is cleared and the disc is drawn on it, under the label. The
+ * workspace is always Core's first tab (it cannot be closed or moved), hence the first shape of the
+ * strip and the first label; the label's colour follows the shape's state through the strip.
+ */
+.etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"]) {
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"])::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: var(--sk-chip-surface);
+  transition: background-color 120ms ease;
+}
+
+.etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Over"]::before,
+.etskin-on .OBTabBarMain > :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Selected"]::before {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on .OBTabBarMain:has(> :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Over"]) > :nth-child(1 of div:has(td[class^="OBTabBarButtonMainTitle"])) td[class^="OBTabBarButtonMainTitle"],
+.etskin-on .OBTabBarMain:has(> :nth-child(1 of div[class^="OBTabBarButtonMainTop"])[class*="Selected"]) > :nth-child(1 of div:has(td[class^="OBTabBarButtonMainTitle"])) td[class^="OBTabBarButtonMainTitle"] {
+  color: var(--sk-ink-soft);
+}
+
+.etskin-on .OBTabBarMain td[class^="OBTabBarButtonMainTitle"][align]:not(:has(table))::before {
+  width: 18px;
+  height: 18px;
+  -webkit-mask-size: 18px 18px;
+  mask-size: 18px 18px;
 }
 
 .etskin-on [class^="OBTabBarButtonMainTop"][class*="Over"]:not([class*="Selected"]) {
-  background-color: var(--sk-go-fill);
+  /* workspace-ui --color-baseline-0, the new UI's tab hover */
+  background-color: var(--sk-chip-surface);
 }
 
 .etskin-on .etskin-go {
   background-color: var(--sk-surface);
+}
+
+/*
+ * The new UI's window ground, from workspace-ui: a gradient from the header's lavender down to its
+ * page grey over 420px, so the toolbar pill floats on lavender and the grid and the form's cards
+ * stand on it as white sheets.
+ */
+.etskin-on .etskin-go {
+  background-color: var(--sk-canvas-tint);
+  background-image: linear-gradient(var(--sk-topbar-surface) 0, var(--sk-canvas-tint) 420px, var(--sk-canvas-tint) 100%);
+}
+
+.etskin-on .etskin-go .OBToolbar {
+  background-color: transparent;
+}
+
+/* ------------------------------------------------------------ tree views */
+
+/*
+ * A tab shown as a tree (Account Tree, Organization, Product Category, any tree grid) takes the new
+ * UI's tree column, measured from workspace-ui: a #3F4A7E chevron to open and close a folder, a
+ * folder in the accent, a dot for a leaf. Core draws each of them as a span whose inline style names
+ * the stock image, so the image is matched by name and swapped; the click targets do not change.
+ * Rows, hover and selection are the grid's own rules (OBTreeGridCell is listed beside OBGridCell),
+ * and the row height is the grid's (etendo-skin.js, OBTreeGrid).
+ */
+.etskin-on [style*="tree-grid/iconTree_closed"],
+.etskin-on [style*="tree-grid/iconTree_opened"],
+.etskin-on [style*="tree-grid/iconFolder"],
+.etskin-on [style*="tree-grid/iconNode"] {
+  background-size: 16px 16px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.etskin-on [style*="tree-grid/iconTree_closed"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233F4A7E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/svg%3E") !important;
+}
+
+.etskin-on [style*="tree-grid/iconTree_opened"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233F4A7E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") !important;
+}
+
+.etskin-on [style*="tree-grid/iconFolder.png"],
+.etskin-on [style*="tree-grid/iconFolder_into"],
+.etskin-on [style*="tree-grid/iconFolder_close_into"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232a1757'%3E%3Cpath d='M3 6.5a1.5 1.5 0 0 1 1.5-1.5h4.4l2 2h8.6a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z'/%3E%3C/svg%3E") !important;
+}
+
+.etskin-on [style*="tree-grid/iconFolder_open.png"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a1757' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3.9 6h5l2 2h9.2v10.5H3.9z'/%3E%3C/svg%3E") !important;
+}
+
+.etskin-on [style*="tree-grid/iconNode"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4' fill='%232a1757'/%3E%3C/svg%3E") !important;
+}
+
+/*
+ * Dragging a node, as the new UI marks it: the row it would drop into tinted in the accent and ruled
+ * above and below, and a solid accent line where it would land between rows. Core marks the target
+ * folder by swapping its icon to an _into image, which is the only trace of it in the DOM; the line
+ * is SmartClient's dragLine, stock a dotted salmon rule.
+ */
+.etskin-on tr:has([style*="tree-grid/iconFolder"][style*="_into.png"]) > td[class^="OBTreeGridCell"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 20%, transparent);
+  box-shadow: inset 0 2px 0 var(--sk-go-ink), inset 0 -2px 0 var(--sk-go-ink);
+}
+
+.etskin-on .dragLine {
+  border-top: 3px solid var(--sk-go-ink);
+}
+
+/* What follows the pointer: the dragged row's title on a small white card instead of a dotted box. */
+.etskin-on .gridDragTracker {
+  font-family: var(--sk-font);
+  font-size: 12.5px;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border: 1px solid var(--sk-line);
+  border-radius: 6px;
+  box-shadow: 0 2.5px 6.25px color-mix(in srgb, var(--sk-shade) 10%, transparent);
+  padding: 2px 8px;
+}
+
+/* --------------------------------------------------------------- calendar */
+
+/*
+ * OBCalendar, behind the calendar views and the calendar widget. The new UI has no calendar grid, so
+ * this is its table language: white cells ruled in #eff0f1, the lavender head with #b8bada separators,
+ * the pale violet selection, and events as accent cards. SmartClient's own names (headerBar,
+ * labelColumn, calMonth*) are shared with other widgets and are only matched inside a calendar, by
+ * the eventproxy it stamps on its canvases.
+ */
+.etskin-on td[class^="OBCalendarGridCell"],
+.etskin-on td.etskin-cal-today {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-style: solid;
+  border-width: 0 1px 1px 0;
+  border-color: var(--sk-line-soft);
+}
+
+.etskin-on td[class^="OBCalendarGridCell"][class*="Disabled"] {
+  background-color: var(--sk-canvas-tint);
+}
+
+.etskin-on td[class^="OBCalendarGridCell"][class*="Selected"] {
+  background-color: var(--sk-ink-soft);
+}
+
+/* Today's column in the day and week views (getDateStyle, etendo-skin.js). */
+.etskin-on td.etskin-cal-today {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 7%, transparent);
+}
+
+.etskin-on div[eventproxy*="Calendar_"] .headerBar {
+  background-color: var(--sk-grid-header);
+}
+
+.etskin-on [class^="OBCalendarGridHeaderCell"] {
+  font-family: var(--sk-font);
+  font-size: 12.8px;
+  font-weight: 500;
+  color: rgb(0 0 0 / 87%);
+  border-color: var(--sk-grid-header-line);
+}
+
+.etskin-on div[eventproxy*="Calendar_"] .labelColumn {
+  font-family: var(--sk-font);
+  font-size: 11px;
+  padding: 0 4px;
+  color: var(--sk-text-muted);
+  background-color: var(--sk-surface);
+  border-color: var(--sk-line-soft);
+}
+
+.etskin-on .OBEventWindow {
+  background-color: var(--sk-ink-soft);
+  border: 0;
+  border-left: 3px solid var(--sk-go-ink);
+  border-radius: 6px;
+}
+
+.etskin-on .OBEventWindowHeader,
+.etskin-on .OBEventWindowBody {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-ink-text);
+  background-color: transparent;
+  padding: 2px 6px 0;
+}
+
+.etskin-on .OBEventWindowHeader {
+  font-weight: 600;
+}
+
+.etskin-on div[eventproxy*="Calendar_"] [class^="calMonthDayHeader"],
+.etskin-on div[eventproxy*="Calendar_"] [class^="calMonthDayBody"],
+.etskin-on div[eventproxy*="Calendar_"] [class^="calMonthOtherDay"] {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-color: var(--sk-line-soft);
+}
+
+.etskin-on div[eventproxy*="Calendar_"] [class^="calMonthOtherDay"] {
+  color: var(--sk-text-faint);
+  background-color: var(--sk-canvas-tint);
+}
+
+.etskin-on div[eventproxy*="Calendar_"] .calMonthEventLink {
+  font-family: var(--sk-font);
+  font-size: 12px;
+  color: var(--sk-ink-text);
+  text-decoration: none;
+}
+
+/* -------------------------------------------------------- process windows */
+
+/*
+ * A process definition's parameter window (ETP-5927), in a tab or in a popup: the new UI's buttons
+ * and frame. Its fields are the form's (etendo-skin.css, form fields) and its grid parameter is a
+ * grid like any other.
+ *
+ * Buttons: a pill, sentence case, the ink for the action that runs the process and an outline for
+ * the rest (etendo-skin-form.js gives those OBFormButtonSecondary). Stock writes the titles in
+ * capitals.
+ */
+.etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButton"],
+.etskin-on .OBPopupBody [class^="OBFormButton"] {
+  text-transform: none;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButton"][class*="Over"],
+.etskin-on .OBPopupBody [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButtonSecondary"],
+.etskin-on .OBPopupBody [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButtonSecondary"][class*="Over"],
+.etskin-on .OBPopupBody [class^="OBFormButtonSecondary"][class*="Over"] {
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border-color: var(--sk-go-ink);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] [class^="OBFormButton"][class*="Disabled"],
+.etskin-on .OBPopupBody [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+}
+
+/*
+ * In a tab, the window's ground: the standard windows' gradient instead of the desk's lavender, and
+ * the parameters on a white sheet.
+ */
+.etskin-on div[eventproxy^="isc_processDefinition_"][eventproxy$="_0"] {
+  background-color: var(--sk-canvas-tint);
+  background-image: linear-gradient(var(--sk-topbar-surface) 0, var(--sk-canvas-tint) 420px, var(--sk-canvas-tint) 100%);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] .OBToolbar {
+  background-color: transparent;
+}
+
+/* The sheet's edge is a shadow, not a border: SmartClient sizes the canvas without counting a CSS
+   border, so a 1px border made the view 2px taller than its room. The scrollbar that appeared narrowed
+   the layout, the reflow made it fit again, the scrollbar went away, and the window shook sideways in
+   a loop (ETP-6446). */
+.etskin-on div[eventproxy^="isc_processDefinition_"] .OBFormContainerLayout {
+  background-color: var(--sk-surface);
+  box-shadow: 0 0 0 1px var(--sk-line);
+  border-radius: 12px;
+}
+
+/* In a popup: a white head with the title on the left, as the new UI's modal. */
+.etskin-on .OBPopupHeader {
+  background: var(--sk-surface);
+  background-image: none;
+  border-bottom: 1px solid var(--sk-line);
+}
+
+.etskin-on .OBPopupHeaderText {
+  font-family: var(--sk-font);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sk-text);
+  text-align: left;
+  padding-inline-start: 8px;
+}
+
+/* ------------------------------------------------------ button state model */
+
+/*
+ * One state model for every button of the window toolbar and the top bar (ETP-6447), in the new
+ * UI's IconButton values (workspace-ui ComponentLibrary IconButton and the toolbar's BUTTON_STYLES):
+ *
+ *   state      quiet button                     primary button (New, Save)
+ *   normal     no fill, glyph #3f4a7e           fill #2a1757, glyph and word #fcfcfd
+ *   hover      fill #2a1757, glyph #fcfcfd      fill #1b0f3a, glyph and word #fcfcfd
+ *   active     as hover (Down, Selected)        as hover
+ *   disabled   no fill, glyph 30% ink           the normal look at 20% opacity
+ *   focus      a 2px ring in #2a1757 outside the button
+ *
+ * Every pair is a light glyph on the dark fill or a dark glyph on no fill, so no state can lose
+ * the glyph. The glyph and the word of a button read --sk-icon-color, and only this block sets it
+ * for a toolbar button, on the button's outer canvas; its cell inherits. That outer canvas carries
+ * no state class - SmartClient puts Over, Down, Disabled on the cell, whose background is the
+ * glyph's mask - so the fill goes on the canvas and asks its cell for the state. The importants
+ * are deliberate: earlier per-button rules (the white circle of Refresh, the outline of Filters)
+ * keep their shape but not their own states.
+ */
+.etskin-on {
+  --sk-btn-ink: var(--sk-chip-ink);
+  --sk-btn-fill-hover: var(--sk-go-ink);
+  --sk-btn-ink-hover: var(--sk-chip-surface);
+  --sk-btn-ink-disabled: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+  --sk-btn-primary-fill: var(--sk-go-ink);
+  --sk-btn-primary-fill-hover: var(--sk-go-ink-hover);
+  --sk-btn-ring: 0 0 0 2px var(--sk-chip-surface), 0 0 0 4px var(--sk-go-ink);
+}
+
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"]) {
+  --sk-icon-color: var(--sk-btn-ink);
+  border-radius: 999px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.etskin-on .etskin-go .OBToolbar td[class^="OBToolbarIconButton_icon_"] {
+  --sk-icon-color: inherit !important;
+  color: var(--sk-icon-color);
+  opacity: 1;
+}
+
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Over"]:not([class*="Disabled"])),
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Down"]:not([class*="Disabled"])),
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Selected"]:not([class*="Disabled"])) {
+  --sk-icon-color: var(--sk-btn-ink-hover);
+  background-color: var(--sk-btn-fill-hover) !important;
+  border-color: transparent !important;
+}
+
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Disabled"]) {
+  --sk-icon-color: var(--sk-btn-ink-disabled);
+}
+
+.etskin-on .etskin-go .OBToolbar div:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Focused"]):focus-within {
+  box-shadow: var(--sk-btn-ring) !important;
+}
+
+/* The words of the text buttons follow the glyph. */
+.etskin-on .etskin-go .etskin-tb-fields::after,
+.etskin-on .etskin-go .etskin-tb-new::after,
+.etskin-on .etskin-go .etskin-tb-savelabel::after {
+  color: var(--sk-icon-color) !important;
+}
+
+/* The primary variant: New, and Save in the form. The :has() matches the quiet rule's weight. */
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-new:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"]),
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-primary:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"]) {
+  --sk-icon-color: var(--sk-btn-ink-hover);
+  background-color: var(--sk-btn-primary-fill) !important;
+  box-shadow: none;
+}
+
+/*
+ * Spelled like the quiet hover above (the same :has argument plus the button's class), or that rule
+ * outranks this one and the primary's hover paints the quiet hover's ink, its own resting colour.
+ */
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-new:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Over"]:not([class*="Disabled"])),
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-primary:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Over"]:not([class*="Disabled"])),
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-new:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Down"]:not([class*="Disabled"])),
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-primary:has(> table > tbody > tr > td[class^="OBToolbarIconButton_icon_"][class*="Down"]:not([class*="Disabled"])) {
+  --sk-icon-color: var(--sk-btn-ink-hover);
+  background-color: var(--sk-btn-primary-fill-hover) !important;
+}
+
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-new:has(td[class*="Disabled"]),
+.etskin-on .etskin-go .OBToolbar div.etskin-tb-primary:has(td[class*="Disabled"]) {
+  --sk-icon-color: var(--sk-btn-ink-hover);
+  background-color: var(--sk-btn-primary-fill) !important;
+  opacity: 0.2;
+}
+
+/* The top bar's round buttons take the same quiet model on their white disc. */
+.etskin-on .etskin-tray-item:not(.etskin-tray-wide):hover,
+.etskin-on .etskin-tray-item:not(.etskin-tray-wide).OBNavBarComponentSelected {
+  --sk-icon-color: var(--sk-btn-ink-hover);
+  background-color: var(--sk-btn-fill-hover);
+}
+
+.etskin-on .etskin-tray-item:focus-within {
+  box-shadow: var(--sk-btn-ring);
+}
+
+/*
+ * Copilot in the top bar: the module draws a dark "Copilot" text pill. It becomes a round chip
+ * with the toolbar's Copilot artwork (com.etendoerp.copilot, web/images/copilot-toolbar.png), as
+ * the window toolbar shows it; etendo-skin-topbar.js marks it and moves the word to the tooltip.
+ */
+.etskin-on .etskin-tray-copilot td,
+.etskin-on .etskin-tray-copilot img {
+  font-size: 0 !important;
+  visibility: hidden;
+}
+
+.etskin-on .etskin-tray-copilot {
+  background-image: url(./../../images/copilot-toolbar.png);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.etskin-on .etskin-tray-copilot [class^="navBarButton"],
+.etskin-on .etskin-tray-copilot .OBNavBarTextButton {
+  background: transparent !important;
+}
+
+/* ------------------------------------------------------- stock PNG glyphs */
+
+/*
+ * Core's PNG icons that were still on the main windows (ETP-6449): the form status bar's record
+ * arrows, maximize, restore and close; the combo, date and search pickers; the Image field's
+ * upload, erase and placeholder; the link to a new tab; the grid's sort arrows; a window tab's
+ * close X. Each is listed by its file name - an icon not named here keeps its stock PNG - and
+ * redrawn as an SVG mask in the ink: the image's own pixels are moved out of its box
+ * (object-position) and the element's background, cut by the mask, is the glyph. Core swaps the
+ * file for the state, so the state is read from the name: _Over and _Down take the ink of the
+ * button model's hover, _Disabled 30% of the ink.
+ */
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-previous_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18l6-6-6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-next_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-maximize_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v5H3 M16 3v5h5 M21 16h-5v5 M3 16h5v5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v5H3 M16 3v5h5 M21 16h-5v5 M3 16h5v5'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-restore_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Down.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/statusbar/iconButton-close_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/comboBoxPicker_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/date_control_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/search_picker_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4 M7 9l5-5 5 5 M4 20h16'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4 M7 9l5-5 5 5 M4 20h16'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/upload_icon_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Down.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Down.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/erase_icon_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/ico-to-new-tab.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6'/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/grid/gridHeader_sortAscending.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5 M6 11l6-6 6 6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5 M6 11l6-6 6 6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/grid/gridHeader_sortDescending.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14 M6 13l6 6 6-6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14 M6 13l6 6 6-6'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Inactive.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Over_Inactive.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Inactive.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over_Inactive.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12 M18 6L6 18'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Over_Inactive.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/tab/tabBarButtonMain_CloseIcon_Selected_Over_Inactive.png"] {
+  background-color: var(--sk-go-ink);
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-glyph-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z'/%3E%3C/svg%3E") center / 32px 32px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M8.5 8a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z'/%3E%3C/svg%3E") center / 32px 32px no-repeat;
+}
+
+.etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
+  background-color: color-mix(in srgb, var(--sk-shade) 30%, transparent);
+}
+
+/* The Image field's placeholder is a neutral picture, not a control. */
+.etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable.png"],
+.etskin-on img[src$="/org.openbravo.client.application/images/form/imageNotAvailable_Disabled.png"] {
+  background-color: var(--sk-placeholder);
+}
+
+
+/*
+ * Checkboxes (ETP-6435, folded into ETP-6449): the stock checked state was a bare tick with no box.
+ * Both families - the form's and SmartClient's DynamicForm one in the grids - become the new UI's
+ * box: an outlined white square, filled with the ink and a white tick when checked. The image is an
+ * inline background on a span, hence the importants; the names are listed, one rule per state.
+ */
+
+.etskin-on span[style*="/form/unchecked.png"],
+.etskin-on span[style*="/DynamicForm/unchecked.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23ffffff' stroke='%233f4a7e' stroke-width='1.5'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/unchecked_Over.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23ffffff' stroke='%232a1757' stroke-width='1.5'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/unchecked_Down.png"],
+.etskin-on span[style*="/DynamicForm/unchecked_Down.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23ffffff' stroke='%232a1757' stroke-width='1.5'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/unchecked_Disabled.png"],
+.etskin-on span[style*="/DynamicForm/unchecked_Disabled.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23f3f4f6' stroke='%23b3b5bb' stroke-width='1.5'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/checked.png"],
+.etskin-on span[style*="/DynamicForm/checked.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%232a1757' stroke='%232a1757' stroke-width='1.5'/%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/checked_Over.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%231b0f3a' stroke='%231b0f3a' stroke-width='1.5'/%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/checked_Down.png"],
+.etskin-on span[style*="/DynamicForm/checked_Down.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%231b0f3a' stroke='%231b0f3a' stroke-width='1.5'/%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+.etskin-on span[style*="/form/checked_Disabled.png"],
+.etskin-on span[style*="/DynamicForm/checked_Disabled.png"] {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23c4c8d4' stroke='%23c4c8d4' stroke-width='1.5'/%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat !important;
+}
+
+/*
+ * SmartClient sizes the checkbox span to its 13px stock image, so the 14px box above lost half a pixel
+ * of its outline on each side - most visibly in the grid's select column. The span is given the box's
+ * size; min-width and min-height win over the inline width and height.
+ */
+.etskin-on span[style*="/form/"][style*="checked"],
+.etskin-on span[style*="/DynamicForm/"][style*="checked"] {
+  min-width: 14px !important;
+  min-height: 14px !important;
+}
+
+/*
+ * In the grid's select column SmartClient clips the cell to its width less the padding (15px in the
+ * 35px column) and the box above, 14px from 2px in, lost its right edge to it (ETP-6556). The clip
+ * is only for text; a cell that holds a checkbox shows it whole.
+ */
+.etskin-on div[cellclipdiv]:has(> nobr > span[style*="/DynamicForm/"][style*="checked"]) {
+  overflow: visible !important;
+}
+
+/*
+ * The filter row's clear-filters funnel (Core's OBGridFilterFunnelIcon, a SmartClient Button sized in
+ * etendo-skin-grid.js): a 16px funnel in the ink, centred in its 28px slot, filled under the pointer
+ * like the toolbar's quiet glyphs. The stock image and its title are not drawn.
+ */
+.etskin-on [class^="OBGridFilterFunnelIcon"] {
+  background: none !important;
+  border: 0 !important;
+  font-size: 0 !important;
+  cursor: pointer;
+}
+
+.etskin-on [class^="OBGridFilterFunnelIcon"] img {
+  visibility: hidden;
+}
+
+.etskin-on div[class^="OBGridFilterFunnelIcon"]::after,
+.etskin-on td[class^="OBGridFilterFunnelIcon"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 12px) calc(50% - 12px);
+  border-radius: 999px;
+  background-color: var(--sk-btn-ink, var(--sk-chip-ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18l-7 8.5V19l-4 2v-7.5z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+/* ------------------------------------------------------- grid error cells */
+
+/*
+ * A cell in error keeps its error tint in every state (ETP-6434). The window grid's selection and
+ * hover rules (GO, above) have the same weight as the error rule near the top and come later, so a
+ * selected cell in error showed only the selection lavender. These come last and name the error:
+ * a 12% danger tint, 18% under the pointer, 24% when selected, with a 2px danger rule at the cell's
+ * foot - the new UI's field error line - so the error does not rest on the hue alone.
+ */
+.etskin-on td[class^="OBGridCell"][class*="Error"],
+.etskin-on .etskin-go td[class^="OBGridCell"][class*="Error"] {
+  background-color: color-mix(in srgb, var(--sk-danger) 12%, var(--sk-surface));
+  box-shadow: inset 0 -2px 0 0 var(--sk-danger);
+}
+
+.etskin-on td[class^="OBGridCell"][class*="Error"][class*="Over"],
+.etskin-on .etskin-go td[class^="OBGridCell"][class*="Error"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-danger) 18%, var(--sk-surface));
+}
+
+.etskin-on td[class^="OBGridCell"][class*="Error"][class*="Selected"],
+.etskin-on .etskin-go td[class^="OBGridCell"][class*="Error"][class*="Selected"] {
+  background-color: color-mix(in srgb, var(--sk-danger) 24%, var(--sk-surface));
+}
+
+/* ------------------------------------------------ parameter window combos */
+
+/*
+ * A combo in a process definition's parameter window (Receivables Aging Schedule, ETP-6436) is a
+ * table holding the input and its picker cell. Outside the window forms' GO scope, the field look
+ * sat on the input alone, so the fill and the rule stopped where the input did and the arrow
+ * floated beside them. As in the window forms, the control is the field - fill, rule, corners,
+ * focus and error - and the input inside it gives its own up and fills its cell. The rule is an
+ * inset shadow: the table's width is SmartClient's.
+ */
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"],
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"] {
+  background-color: var(--sk-field-fill);
+  border-radius: var(--sk-radius) var(--sk-radius) 0 0;
+  box-shadow: inset 0 -1px 0 0 var(--sk-border-strong);
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"] [class^="OBFormFieldSelectInput"],
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"] [class^="OBFormFieldSelectInput"] {
+  width: 100% !important;
+  background-color: transparent;
+  border-bottom: 0 none;
+  box-shadow: none;
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"]:focus-within,
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"]:focus-within,
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"][class*="Focused"],
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"][class*="Focused"] {
+  background-color: var(--sk-surface);
+  box-shadow: inset 0 -2px 0 0 var(--sk-primary);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"][class*="Error"],
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"][class*="Error"] {
+  box-shadow: inset 0 -2px 0 0 var(--sk-danger);
+}
+
+.etskin-on div[eventproxy^="isc_processDefinition_"] table[class^="OBFormFieldSelectControl"][class*="Disabled"],
+.etskin-on .OBPopupBody table[class^="OBFormFieldSelectControl"][class*="Disabled"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------- dialogs */
+
+/*
+ * The confirmation and notice dialogs (ETP-6556): isc.say, isc.warn, isc.confirm and isc.ask, the one
+ * shared isc.Dialog.Warn whose ID is isc_globalWarn. etendo-skin.js sizes it (440px, a 48px head,
+ * 36px buttons sharing the width); this draws it as the new UI's modal, kept with its title:
+ *
+ *   - a white card, 12px radius, hairline border and a soft shadow;
+ *   - the head washed in the dialog's tone, fading into the card: yellow for a warning or a
+ *     question (the new UI's ConfirmModal wash), lavender for information, red for an error. The
+ *     tone is read from the stock icon the helper picked (Dialog/<name>.png);
+ *   - the icon and the close X redrawn as SVG masks (the PNGs were blurry at this size);
+ *   - the message in the body text size, the first button filled and the rest outlined.
+ *
+ * Everything is scoped to isc_globalWarn: the process popups share the OBPopup classes.
+ */
+/* The dialog's own frame is the stock .OBPopup: a pale fill with 6px corners, which showed at the
+   card's 12px corners as a second background. The card is the head and the body below. */
+.etskin-on div.OBPopup[eventproxy="isc_globalWarn"] {
+  background-color: transparent;
+  border-radius: 12px;
+}
+
+/* Both pieces carry the class on the outer div only; the inner divs share the eventproxy. SmartClient
+   writes the body's background inline (bodyColor: transparent), hence the !important. */
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupHeader[eventproxy="isc_globalWarn_header"],
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupBody[eventproxy="isc_globalWarn_body"] {
+  border: 1px solid var(--sk-line);
+  background-color: var(--sk-surface) !important;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  border-bottom: 0 none;
+  border-radius: 12px 12px 0 0;
+  /* At fractional zoom (1.5) the head and the body meet on half a pixel and the mask showed through
+     as a line; the head ends in white, so a white pixel below it closes the seam. */
+  box-shadow: 0 1px 0 0 var(--sk-surface);
+  background-image: linear-gradient(var(--sk-dialog-warn), var(--sk-surface));
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBPopupBody[eventproxy="isc_globalWarn_body"] {
+  border-top: 0 none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 24px -6px color-mix(in srgb, var(--sk-shade) 22%, transparent);
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/say.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"],
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/notify.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  background-image: linear-gradient(var(--sk-dialog-info), var(--sk-surface));
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"]:has(img[src$="/Dialog/error.png"]) .OBPopupHeader[eventproxy="isc_globalWarn_header"] {
+  background-image: linear-gradient(var(--sk-dialog-error), var(--sk-surface));
+}
+
+/* The title: the dialog's kind ("Confirm", "Warning"), smaller than the message's weight. */
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_headerLabel"] td {
+  padding-inline-start: 12px;
+  font-family: var(--sk-font);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sk-tab-title);
+  text-align: start;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] .OBDialogLabel,
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_messageLabel"] td {
+  font-family: var(--sk-font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--sk-tab-title);
+}
+
+/* The close X: a 24px circle, the new UI's. */
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"] img,
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/popup/close.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/popup/close_Over.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] div[eventproxy="isc_globalWarn_closeButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+/* The icon, in the tone's ink. */
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/warn.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/stop.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/ask.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/confirm.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/say.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/notify.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/error.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-dialog-warn-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/ask.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/confirm.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/say.png"],
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/notify.png"] {
+  background-color: var(--sk-dialog-info-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on div[eventproxy="isc_globalWarn"] img[src$="/Dialog/error.png"] {
+  background-color: var(--sk-dialog-error-ink);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+}
+
+/* The buttons: the process windows' pills (above), at the new UI's 14px semibold. */
+.etskin-on div[eventproxy="isc_globalWarn"] [class^="OBFormButton"] {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ grid column menu */
+
+/*
+ * The grid's column menu (ETP-6556): the header's menu button and the menu it opens, with its
+ * Columns and Set Summary Function submenus. The menus are plain isc.Menu, which etendo-skin.js now
+ * gives the toolbar menus' card (etskin-menu, etskin-menuBody, 32px rows); what is left here is
+ * what that card did not need, since the toolbar's menus have no icons, separators or submenus.
+ */
+
+/* The separator is an <hr> in a 16px row: a hairline across the card. */
+.etskin-on .etskin-menuBody hr {
+  height: 0;
+  margin: 0 8px;
+  border: 0 none;
+  border-top: 1px solid var(--sk-line);
+}
+
+/* The icon column: 16px glyphs in the chip ink, the submenu arrow and the check included. */
+.etskin-on .etskin-menuBody [class^="menuIconField"] {
+  padding: 0 0 0 12px;
+  width: 20px;
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_ascending.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/sort_descending.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/column_preferences.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/groupby.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/ungroup.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/freezeLeft.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/freezeRight.png"],
+.etskin-on .etskin-menuBody img[src$="/actions/unfreeze.png"],
+.etskin-on .etskin-menuBody img[src$="/ListGrid/formula_menuItem.png"],
+.etskin-on .etskin-menuBody img[src$="/Menu/check.png"],
+.etskin-on .etskin-menuBody img[src$="/Menu/submenu.png"] {
+  width: 16px !important;
+  height: 16px !important;
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_ascending.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3Cpath d='M11 12h4'/%3E%3Cpath d='M11 16h7'/%3E%3Cpath d='M11 20h10'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8 4-4 4 4'/%3E%3Cpath d='M7 4v16'/%3E%3Cpath d='M11 12h4'/%3E%3Cpath d='M11 16h7'/%3E%3Cpath d='M11 20h10'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/sort_descending.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 16 4 4 4-4'/%3E%3Cpath d='M7 20V4'/%3E%3Cpath d='M11 4h10'/%3E%3Cpath d='M11 8h7'/%3E%3Cpath d='M11 12h4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 16 4 4 4-4'/%3E%3Cpath d='M7 20V4'/%3E%3Cpath d='M11 4h10'/%3E%3Cpath d='M11 8h7'/%3E%3Cpath d='M11 12h4'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/column_preferences.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='M15 3v18'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='M15 3v18'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/groupby.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12h-8'/%3E%3Cpath d='M21 6H8'/%3E%3Cpath d='M21 18h-8'/%3E%3Cpath d='M3 6v4c0 1.1.9 2 2 2h3'/%3E%3Cpath d='M3 10v6c0 1.1.9 2 2 2h3'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12h-8'/%3E%3Cpath d='M21 6H8'/%3E%3Cpath d='M21 18h-8'/%3E%3Cpath d='M3 6v4c0 1.1.9 2 2 2h3'/%3E%3Cpath d='M3 10v6c0 1.1.9 2 2 2h3'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/ungroup.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 18h13'/%3E%3Cpath d='M3 6h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 18h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 18h13'/%3E%3Cpath d='M3 6h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 18h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/freezeLeft.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/freezeRight.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/actions/unfreeze.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89'/%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89'/%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/ListGrid/formula_menuItem.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/Menu/check.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody img[src$="/Menu/submenu.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-menuBody [class*="Disabled"] img {
+  opacity: 0.35;
+}
+
+/*
+ * The header's menu button: the stock image is a blurred grey triangle on a white square. It is a
+ * chevron in the ink on the header's own colour, filled lightly under the pointer.
+ */
+.etskin-on div[eventproxy$="_headerMenuButton"] {
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.etskin-on div[eventproxy$="_headerMenuButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 8%, transparent);
+}
+
+/* The button also carries its own icon, a 9x6 triangle drawn over the chevron: only the chevron stays. */
+.etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/ListGrid/sort_descending.png"] {
+  visibility: hidden;
+}
+
+.etskin-on div[eventproxy$="_headerMenuButton"] img[src$="/gridHeaderMenuButton.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+
+/* --------------------------------------------------------- column menu editors */
+
+/*
+ * The windows the column menu opens (ETP-6556): Configure Sort and the Formula and Summary editors.
+ * etendo-skin.js names their window etskin-editor, its head etskin-editorHeader and its body
+ * etskin-editorBody, sizes the head and the close X as the dialogs', and turns their IButtons into
+ * the skin's OBFormButton pills. This draws the rest as the dialogs are drawn: a white card, a white
+ * head with the title, and inside it the new UI's grid, fields and an outlined sample box. Only
+ * these windows carry the names, so no other isc.Window changes.
+ */
+.etskin-on .etskin-editor {
+  background: transparent none;
+  border: 0 none;
+}
+
+.etskin-on .etskin-editorHeader {
+  background: var(--sk-surface) none;
+  border: 1px solid var(--sk-line);
+  border-radius: 12px 12px 0 0;
+}
+
+.etskin-on .etskin-editorHeader td.windowHeaderText,
+.etskin-on .etskin-editorHeader td {
+  font-family: var(--sk-font);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sk-tab-title);
+}
+
+.etskin-on .etskin-editorHeader div[eventproxy$="_closeButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on .etskin-editorHeader div[eventproxy$="_closeButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+.etskin-on .etskin-editorHeader img[src$="/headerIcons/close.png"] {
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.etskin-on .etskin-editorBody[eventproxy$="_body"] {
+  background-color: var(--sk-surface) !important;
+  border: 1px solid var(--sk-line);
+  border-top: 0 none;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 24px -6px color-mix(in srgb, var(--sk-shade) 22%, transparent);
+}
+
+.etskin-on .etskin-editorBody .normal,
+.etskin-on .etskin-editorBody td.normal,
+.etskin-on .etskin-editorBody label {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text);
+}
+
+/* The grids (the field keys, the sort levels): the window grid's header and ruled cells, in a frame. */
+/* The frame is drawn over the grid rather than as its border: SmartClient sizes the grid without a
+   border, and its body, stacked above, covered the bottom edge. */
+.etskin-on .etskin-editorBody .listGrid {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.etskin-on .etskin-editorBody .listGrid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1000000;
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.etskin-on .etskin-editorBody .headerBar,
+.etskin-on .etskin-editorBody .headerBar td,
+.etskin-on .etskin-editorBody .headerBar div {
+  background: var(--sk-grid-header) none !important;
+}
+
+.etskin-on .etskin-editorBody .headerBar td {
+  font-family: var(--sk-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sk-text);
+  border-right: 1px solid var(--sk-grid-header-line);
+}
+
+.etskin-on .etskin-editorBody .headerBar img {
+  visibility: hidden;
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"],
+.etskin-on .etskin-editorBody td[class^="recordEditorCell"] {
+  font-family: var(--sk-font);
+  font-size: 12.5px;
+  color: var(--sk-text);
+  background-color: var(--sk-surface);
+  border-bottom: 1px solid var(--sk-line-soft);
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"][class*="Over"] {
+  background-color: var(--sk-fill-soft);
+}
+
+.etskin-on .etskin-editorBody td[class^="cell"][class*="Selected"] {
+  background-color: var(--sk-ink-soft);
+}
+
+/* The form: titles in the text colour, fields as the new UI's (fill, 2px rule, violet on focus). */
+.etskin-on .etskin-editorBody td[class^="formTitle"],
+.etskin-on .etskin-editorBody td[class^="formTitle"] label {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sk-text);
+}
+
+.etskin-on .etskin-editorBody input[class^="textItem"],
+.etskin-on .etskin-editorBody textarea {
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--sk-shade) 80%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 5%, transparent);
+  border: 0 none;
+  border-bottom: 2px solid color-mix(in srgb, var(--sk-shade) 30%, transparent);
+  border-radius: 4px 4px 0 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.etskin-on .etskin-editorBody input[class^="textItem"]:focus,
+.etskin-on .etskin-editorBody textarea:focus {
+  color: var(--sk-ink-text);
+  background-color: var(--sk-ink-soft);
+  border-bottom-color: var(--sk-go-ink);
+}
+
+.etskin-on .etskin-editorBody table.formCell {
+  border: 0 none;
+}
+
+/* The sample result: an outlined box, not the stock bevelled well. */
+.etskin-on .etskin-editorBody .sampleOutput {
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font-family: var(--sk-font);
+  font-size: 13px;
+  color: var(--sk-text);
+  background-color: var(--sk-fill-soft);
+  border: 1px solid var(--sk-line);
+  border-radius: 8px;
+}
+
+/* The buttons: the process windows' pills. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"] {
+  text-transform: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border: 1px solid var(--sk-go-ink);
+  border-radius: 999px;
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Over"] {
+  background-color: color-mix(in srgb, var(--sk-go-ink) 85%, #fff);
+}
+
+/* A button with an icon puts its title in an inner cell whose stock class is white text: it follows
+   the pill's colour instead, or the outlined ones showed only the glyph. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"] td[class^="OBFormButtonTitle"] {
+  color: inherit;
+}
+
+/* Delete Level and Copy Level wait for a selected level: faint, without the outline. */
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Disabled"] {
+  color: color-mix(in srgb, var(--sk-shade) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+  border-color: transparent;
+  cursor: default;
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButton"][class*="Disabled"] img {
+  opacity: 0.4;
+}
+
+/* Move a level up or down: a round quiet button around the chevron. */
+.etskin-on .etskin-editorBody div[eventproxy$="_levelUpButton"],
+.etskin-on .etskin-editorBody div[eventproxy$="_levelDownButton"] {
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.etskin-on .etskin-editorBody div[eventproxy$="_levelUpButton"]:hover,
+.etskin-on .etskin-editorBody div[eventproxy$="_levelDownButton"]:hover {
+  background-color: color-mix(in srgb, var(--sk-shade) 6%, transparent);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"] {
+  color: color-mix(in srgb, var(--sk-shade) 70%, transparent);
+  background-color: var(--sk-surface);
+  border-color: color-mix(in srgb, var(--sk-shade) 20%, transparent);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"][class*="Over"] {
+  color: var(--sk-on-ink);
+  background-color: var(--sk-go-ink);
+  border-color: var(--sk-go-ink);
+}
+
+.etskin-on .etskin-editorBody [class^="OBFormButtonSecondary"][class*="Over"] img {
+  background-color: var(--sk-on-ink);
+}
+
+/* The glyphs: help, the summary filter, and the sort levels' add, remove, copy, up and down. */
+.etskin-on .etskin-editorBody img[src$="/actions/help.png"],
+.etskin-on .etskin-editorBody img[src$="/RecordEditor/filter.png"],
+.etskin-on .etskin-editorBody img[src$="/actions/add.png"],
+.etskin-on .etskin-editorBody img[src$="/actions/remove.png"],
+.etskin-on .etskin-editorBody img[src$="/RichTextEditor/copy.png"],
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/up.png"],
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/down.png"] {
+  width: 16px !important;
+  height: 16px !important;
+  object-position: -9999px 0;
+  background-color: var(--sk-chip-ink);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/help.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/RecordEditor/filter.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54z'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/add.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/actions/remove.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/RichTextEditor/copy.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/up.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+}
+
+.etskin-on .etskin-editorBody img[src$="/TransferIcons/down.png"] {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/*
+ * The pin a pick and execute grid draws on its selected rows (Core's _pin column: selected rows are
+ * kept on top). The stock PNG read as a stray arrow beside the checkbox; it is the skin's line glyph
+ * instead, muted, the image itself moved out of the box so only the masked fill shows (ETP-6931).
+ */
+.etskin-on img.OBProcessIconPinImg {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  object-position: -9999px 0;
+  background-color: var(--sk-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  vertical-align: middle;
 }

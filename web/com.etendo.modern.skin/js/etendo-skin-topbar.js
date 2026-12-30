@@ -47,6 +47,8 @@
 
   // 40px buttons, and 8px above and below a 46px tray: GO's 62px bar.
   var BUTTON = 40;
+  // The Application menu's start inset plus the chevron's room (see .etskin-tray-appmenu).
+  var APP_MENU_ROOM = 38;
   var GAP = 8;
   /*
    * The tray's own padding, which has to match the padding the stylesheet gives .OBNavBarToolStrip:
@@ -60,11 +62,11 @@
   var SEARCH_HEIGHT = 44;
   var SEARCH_MAX = 480;
   var SEARCH_MIN = 180;
-  // The title column: GO caps it at 320px and truncates.
-  var TITLE_MAX = 320;
+  // The title column: wide enough for the view and the record beside it, truncated beyond that.
+  var TITLE_MAX = 480;
   var TITLE_MIN = 140;
   // The brand column matches the side navigation, so the title starts over the content.
-  var BRAND_WIDTH = 240;
+  var BRAND_WIDTH = 260;
   var BASE_STYLE = 'OBNavBarComponent';
   /*
    * A tray member narrower than this cannot be clicked, so it is not a control: it is a component
@@ -89,7 +91,7 @@
 
   function wanted() {
     // etendo-skin.js publishes OB.ETSkin only when it decided the skin is on, so this follows the
-    // ETSKIN_Enabled and SKINLEG_LegacySkin decisions without repeating them.
+    // ETMSK_Enabled and SKINLEG_LegacySkin decisions without repeating them.
     return typeof OB !== 'undefined' && !!OB && !!OB.ETSkin && !!OB.TopLayout && !!OB.NavBar;
   }
 
@@ -185,15 +187,22 @@
    * An avatar rather than an icon, because the user name is the one thing in the tray worth
    * keeping: Classic users switch role, client and organisation from this menu, and the initials
    * say which identity is loaded. The full name stays as the tooltip.
+   *
+   * Only the drawn text changes: the title keeps the user name, because core and the Selenium
+   * suite read it with getTitle() (the suite checks it right after every login).
    */
   function makeAvatar(button) {
     var user = (OB && OB.User) || {};
     var full = button.title ? String(button.title) : String(user.name || '');
+    var initials = firstLetters(user);
 
     if (button.setPrompt && full) {
       button.setPrompt(full);
     }
-    button.setTitle(firstLetters(user));
+    button.getTitleHTML = function () {
+      return initials;
+    };
+    button.markForRedraw();
   }
 
   // ------------------------------------------------------------------ sizes
@@ -299,9 +308,10 @@
 
   /*
    * The title is the menu's name for the window rather than the tab's label, because a tab is renamed
-   * the moment a record is selected in it ("Sales Invoice - 1000367 - 03-0...") and GO's title names
-   * the view, not the record. The path above it is the breadcrumb. A tab that no menu entry opens -
-   * the workspace, a process - keeps its own label and has no breadcrumb.
+   * the moment a record is selected in it ("Sales Invoice - 1000367 - 03-0...") and the new UI's
+   * title names the view, not the record. Beside it, as the new UI does: the record count while the
+   * grid is showing, or the record itself while the form is - a one-step breadcrumb. A tab that no
+   * menu entry opens - the workspace, a process - keeps its own label and has neither.
    */
   function currentTitle() {
     var tabSet = OB.MainView && OB.MainView.TabSet;
@@ -311,10 +321,20 @@
     var label = (pane && pane.tabTitle) || (tab && (tab.title || tab.tabTitle)) || '';
     var menu = OB.Application && OB.Application.menu;
     var trail = menu ? menuTrail(menu, windowId, windowId ? null : label, []) : null;
-    if (trail && trail.length) {
-      return { title: trail[trail.length - 1], crumb: trail.slice(0, trail.length - 1).join(' / ') };
+    var view = windowId && pane.view;
+    var grid = view && view.viewGrid;
+    var record = grid && grid.getSelectedRecord ? grid.getSelectedRecord() : null;
+    var t = { title: trail && trail.length ? trail[trail.length - 1] : label, record: '', count: '' };
+    if (!grid) {
+      return t;
     }
-    return { title: label, crumb: '' };
+    if (view.isShowingForm) {
+      t.record = record && record[OB.Constants.IDENTIFIER] ? String(record[OB.Constants.IDENTIFIER]) : '';
+    } else if (OB.ETSkin.countText) {
+      // etendo-skin-grid.js owns the arithmetic.
+      t.count = OB.ETSkin.countText(grid);
+    }
+    return t;
   }
 
   function renderTitle() {
@@ -324,9 +344,11 @@
     }
     t = currentTitle();
     titleCanvas.setContents(
-      '<div class="etskin-top-title" title="' + esc(t.title) + '">' +
+      '<div class="etskin-top-title" title="' + esc(t.record ? t.title + ' > ' + t.record : t.title) + '">' +
         '<span class="etskin-top-title-main">' + esc(t.title) + '</span>' +
-        (t.crumb ? '<span class="etskin-top-title-crumb">' + esc(t.crumb) + '</span>' : '') +
+        (t.record ? '<span class="etskin-top-title-sep"></span>' +
+          '<span class="etskin-top-title-record">' + esc(t.record) + '</span>' : '') +
+        (t.count ? '<span class="etskin-top-title-count">(' + esc(t.count) + ')</span>' : '') +
       '</div>'
     );
   }
@@ -350,7 +372,6 @@
    */
   function watchTabs() {
     var tabSet = OB.MainView && OB.MainView.TabSet;
-    var bar = document.querySelector('.OBTabBarMain');
     var previous;
     if (tabSet) {
       previous = tabSet.tabSelected;
@@ -360,14 +381,48 @@
         return result;
       };
     }
-    if (bar && typeof MutationObserver !== 'undefined') {
-      new MutationObserver(scheduleTitle).observe(bar, {
-        attributes: true,
-        attributeFilter: ['class'],
-        subtree: true,
-        childList: true
+    /*
+     * Opening the form on a record that is already selected leaves the tab's label as it was, so
+     * the class observer below never hears of it. Core ends every switch between grid and form,
+     * and every record change, in updateTabTitle, so a root view's call is the third trigger.
+     */
+    if (isc.OBStandardView && !isc.OBStandardView.getPrototype().etskinTitled) {
+      var originalTabTitle = isc.OBStandardView.getPrototype().updateTabTitle;
+      isc.OBStandardView.addProperties({
+        etskinTitled: true,
+        updateTabTitle: function () {
+          var result = originalTabTitle.apply(this, arguments);
+          if (!this.parentTabSet) {
+            scheduleTitle();
+          }
+          return result;
+        }
       });
     }
+    observeTabBar(0);
+  }
+
+  // Installed before Core draws the layout, so the bar is looked for again until it is in the page
+  // (ETP-6931, NAV-1).
+  function observeTabBar(tries) {
+    var bar = document.querySelector('.OBTabBarMain');
+    if (typeof MutationObserver === 'undefined') {
+      return;
+    }
+    if (!bar) {
+      if (tries < 50) {
+        setTimeout(function () {
+          observeTabBar(tries + 1);
+        }, 100);
+      }
+      return;
+    }
+    new MutationObserver(scheduleTitle).observe(bar, {
+      attributes: true,
+      attributeFilter: ['class'],
+      subtree: true,
+      childList: true
+    });
   }
 
   function makeTitle() {
@@ -419,7 +474,7 @@
     // What is left once the brand, the tray, the edge spacer, the bar's right margin and the emptied
     // stock spacers have their pixels.
     free = total - brand - tray - (top.etskinEdge ? 8 : 0) - (top.layoutRightMargin || 0) - stock;
-    title = Math.max(TITLE_MIN, Math.min(TITLE_MAX, Math.round(free * 0.3)));
+    title = Math.max(TITLE_MIN, Math.min(TITLE_MAX, Math.round(free * 0.4)));
     search = Math.max(SEARCH_MIN, Math.min(SEARCH_MAX, free - title - 48));
     side = Math.max(8, Math.floor((free - title - search) / 2));
     if (titleCanvas) {
@@ -448,6 +503,13 @@
       return;
     }
 
+    // Copilot's navigation bar button (com.etendoerp.copilot's template: a navBarButton with its
+    // AI.png icon) becomes a round chip like the rest, drawn with the toolbar's Copilot artwork.
+    if (inner.baseStyle === 'navBarButton' && /\/AI\.png$/.test(String(inner.icon || ''))) {
+      chip(wrapper, 'copilot', false);
+      return;
+    }
+
     if (isSearch(inner)) {
       keepMarked(wrapper, MARKER + 'search');
       wrapper.setOverflow('hidden');
@@ -457,6 +519,20 @@
 
     if (!isIcon(inner)) {
       wrapper.setHeight(BUTTON);
+      // The label is drawn in a table as tall as the inner canvas: at its stock 26px it sat at the
+      // top of the 40px pill instead of in its middle.
+      if (inner.setHeight) {
+        inner.setHeight(BUTTON);
+      }
+      if (inner.getClassName && inner.getClassName() === 'OBApplicationMenuButton') {
+        // With ETMSK_Navigation = topbar the stock Application menu stays: it reads as a menu like
+        // the toolbar's Actions, so it takes that pill's insets and chevron (the stylesheet), and
+        // the room they need.
+        resize(inner, inner.getVisibleWidth() + APP_MENU_ROOM, BUTTON);
+        resize(wrapper, inner.getVisibleWidth(), BUTTON);
+        keepMarked(wrapper, MARKER + 'item ' + MARKER + 'wide ' + MARKER + 'appmenu');
+        return;
+      }
       keepMarked(wrapper, MARKER + 'item ' + MARKER + 'wide');
       return;
     }
@@ -637,7 +713,11 @@
       return;
     }
 
-    ordered.push(logos);
+    // With the side navigation the brand heads the panel (etendo-skin-nav.js), not the bar.
+    var brandSlot = OB.ETSkin.nav && OB.ETSkin.nav.brandSlot;
+    if (!brandSlot) {
+      ordered.push(logos);
+    }
     ordered.push(makeTitle());
     for (i = 0; i < members.length; i++) {
       member = members[i];
@@ -684,7 +764,7 @@
     }
     logos.layoutLeftMargin = 0;
     logos.layoutRightMargin = 12;
-    if (OB.ETSkin.nav && logos.setWidth) {
+    if (OB.ETSkin.nav && !brandSlot && logos.setWidth) {
       logos.setWidth(BRAND_WIDTH);
     }
     // As tall as the tray: the logo's line box measured a pixel more and made the bar 63px.
@@ -692,9 +772,26 @@
       logos.setOverflow('hidden');
       logos.setHeight(BUTTON + 2 * TRAY_PAD);
     }
-    top.etskinBrand = logos;
+    top.etskinBrand = brandSlot ? null : logos;
 
     top.setMembers(ordered);
+    if (brandSlot) {
+      // The logos row was built to hug its content on the bar; in the head it takes the head's width.
+      // The head leaves the logos 212px beside its toggle: 8px in and 4px between them, so the
+      // company's logo and Etendo's mark fit side by side.
+      logos.layoutLeftMargin = 8;
+      logos.membersMargin = 4;
+      logos.setWidth('*');
+      // Core draws Etendo's 150px mark in a 100px canvas, which cut its last letter.
+      if (OB.TopLayout.OpenbravoLogo && OB.TopLayout.OpenbravoLogo.setWidth) {
+        OB.TopLayout.OpenbravoLogo.setWidth(112);
+      }
+      // Before the toggle that ends the head; hidden while the panel is a rail.
+      brandSlot.addMember(logos, 0);
+      if (OB.ETSkin.nav.collapsed && OB.ETSkin.nav.collapsed()) {
+        logos.hide();
+      }
+    }
   }
 
   /*
@@ -742,7 +839,7 @@
       });
     }
 
-    OB.ETSkin.topBar = { tray: OB.NavBar, chip: chip, first: moveFirst };
+    OB.ETSkin.topBar = { tray: OB.NavBar, chip: chip, first: moveFirst, refreshTitle: scheduleTitle, fit: fit };
   }
 
   // ------------------------------------------------------------------ main

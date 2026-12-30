@@ -21,8 +21,11 @@
  * the source. The header is given the alignment the grid itself uses to place the value.
  *
  * The frozen pane on the left held a checkbox and a 56px column of two icons - open as form, edit
- * in place - repeated on every row. Both actions already exist without them: double click opens the
- * record and a click on a cell starts editing it. The column goes and the grid begins 56px earlier.
+ * in place - repeated on every row. Both actions exist without them: double click opens the record,
+ * and inline editing starts from the row's context menu (Edit in Grid), its keyboard shortcut or New
+ * Row, and ends with the toolbar's Save and Undo. The column goes and the grid begins 56px earlier.
+ * Its other job was the error icon of a row whose inline save failed; that message now goes to the
+ * view's message bar (ETP-6931, GRID-4).
  * It is switched off at the source: the grid builds that column from an editGrid flag its own
  * documentation describes as the way to prevent it, so the field is never created. An earlier
  * attempt hid the field after the fact, from draw, which left the grid drawing a body it had
@@ -31,8 +34,8 @@
  *
  * That column was doing a second job, though: its cell in the filter row carried the record count,
  * as a bare number in an unlabelled 56px slot. The count is worth keeping and the slot is not, so
- * updateRowCountDisplay is redirected to a labelled readout on the toolbar - "128 records" instead
- * of "128" - and falls back to the stock behaviour untouched whenever the column is still there.
+ * updateRowCountDisplay is redirected to the top bar, which shows it beside the window's title -
+ * "(128 records)" instead of "128" - and falls back to the stock behaviour untouched whenever the column is still there.
  * The stock method reaches straight into the filter form for a field that is no longer among the
  * grid's fields, so leaving it alone is not an option: it throws on every data arrival.
  *
@@ -152,12 +155,6 @@
     return labels && labels[name] ? String(labels[name]) : fallback;
   }
 
-  function countReadout(grid) {
-    var view = grid.view;
-    var toolbar = view && view.toolBar;
-    return toolbar && toolbar.etskinCount ? toolbar.etskinCount : null;
-  }
-
   /*
    * True while the grid still owns the column the stock readout writes into. Asking the filter
    * form rather than the grid, because that form is what the stock method dereferences.
@@ -238,6 +235,21 @@
     } else if (!on && has) {
       handle.className = handle.className.split(FILTERED).join('').replace(/\s+/g, ' ');
     }
+    nameImplicitFilter(grid, button);
+  }
+
+  /*
+   * The banner the skin keeps away was the only place that said what the window's implicit filter
+   * is - "documents of the last 3 months", the tab's filter name. It goes into the tooltip of the
+   * button that carries the filtered dot instead (ETP-6931, GRID-5).
+   */
+  function nameImplicitFilter(grid, button) {
+    var name = (grid.filterClause || grid.sqlFilterClause) && grid.filterName ?
+      String(grid.filterName).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    if (button.etskinPrompt === undefined) {
+      button.etskinPrompt = button.prompt || '';
+    }
+    button.prompt = name ? (button.etskinPrompt ? button.etskinPrompt + ' - ' : '') + name : button.etskinPrompt;
   }
 
   /*
@@ -315,7 +327,58 @@
     return OB.ETSkin.statusBadge(raw, label);
   }
 
+  // ---------------------------------------------------------------- fk links
+
+  /*
+   * The new UI draws a reference - an organization, a business partner - as a link to its record.
+   * Classic draws the name only, but the form already has the way there: its link title calls
+   * OB.Utilities.openDirectView with the field's own refColumnName, targetEntity and id, and a grid
+   * field carries the same three. So a reference cell becomes a link only where that call can be
+   * made, and the click makes exactly that call - never a blue word that does nothing.
+   *
+   * The same conditions as the form's link (OBViewForm.getTitleHTML): only to an entity the role can
+   * open (OB.AccessibleEntities) and never for the parent field, which the parent view already shows.
+   * Group headers and summary rows carry counts and totals, not ids (ETP-6931, GRID-2, GRID-6).
+   */
+  var FK_CLASS = 'etskin-fk';
+
+  function linkable(grid, field, record) {
+    return !!(field && field.fkField && field.targetEntity && !field.parentProperty && record &&
+      record[field.name] && !record.groupMembers && !record[grid.groupSummaryRecordProperty] &&
+      !record[grid.gridSummaryRecordProperty] && OB.AccessibleEntities &&
+      OB.AccessibleEntities[field.targetEntity] &&
+      grid.view && grid.view.standardWindow && grid.view.standardWindow.windowId &&
+      OB.Utilities && OB.Utilities.openDirectView);
+  }
+
+  // Ctrl, Shift or Cmd on a click selects rows; the link is for a plain click (ETP-6931, GRID-3).
+  function modifierDown() {
+    var eh = isc.EH;
+    return !!(eh && (eh.ctrlKeyDown() || eh.shiftKeyDown() || (eh.metaKeyDown && eh.metaKeyDown())));
+  }
+
+  function fkTarget() {
+    var event = isc.EH && isc.EH.lastEvent;
+    var node = event && event.nativeTarget;
+    while (node && node.nodeType === 1) {
+      if ((' ' + node.className + ' ').indexOf(' ' + FK_CLASS + ' ') !== -1) {
+        return true;
+      }
+      if (node.tagName === 'TD') {
+        return false;
+      }
+      node = node.parentNode;
+    }
+    return false;
+  }
+
   // -------------------------------------------------------------------- main
+
+  // The filter row's clear-filters funnel: as wide as a toolbar glyph's hit area, less its gaps.
+  var FUNNEL_WIDTH = 28;
+
+  // The top bar reads the root grid's count through this.
+  OB.ETSkin.countText = countText;
 
   try {
     var proto = isc.OBViewGrid.getPrototype();
@@ -325,15 +388,22 @@
     var originalFunnel = proto.checkShowFilterFunnelIcon;
     var originalSingle = proto.setSingleRecordFilterMessage;
     var originalCell = proto.getCellValue;
+    var originalCellClick = proto.cellClick;
+    var originalRecordError = proto.setRecordErrorMessage;
+    var originalFieldErrors = proto.setRecordFieldErrorMessages;
+
+    // Without the edit-link column the failed row had only its tint; the message is shown where the
+    // form shows its own errors.
+    function showRowError(grid, text) {
+      var bar = grid.view && grid.view.messageBar;
+      if (text && bar && bar.setMessage && isc.OBMessageBar) {
+        bar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, text);
+      }
+    }
 
     isc.OBViewGrid.addProperties({
-      /*
-       * 28px of cell plus the stylesheet's padding came to a 34px row, which is a dense spreadsheet
-       * rather than a list of documents. The row is exactly this number - the padding is inside it,
-       * not added to it - and at 38 a row reads as one object rather than as a line of a ledger. It
-       * lives here because SmartClient measures rows itself and a stylesheet cannot move them.
-       */
-      cellHeight: 38,
+      // The row height is the density's (etendo-skin.js), not a number of this file's: a fixed 38
+      // here overrode it wherever Core reads the prototype (ETP-6931, GRID-7).
 
       /*
        * The edit-link column, off at the source rather than hidden afterwards. The grid reads this
@@ -343,14 +413,24 @@
       editGrid: false,
 
       updateRowCountDisplay: function () {
-        var readout;
+        var view = this.view;
+        var count;
         if (hasEditLinkField(this)) {
           return originalRowCount.apply(this, arguments);
         }
         try {
-          readout = countReadout(this);
-          if (readout && readout.setContents) {
-            readout.setContents(countText(this));
+          if (OB.ETSkin.topBar && OB.ETSkin.topBar.refreshTitle) {
+            OB.ETSkin.topBar.refreshTitle();
+          }
+          /*
+           * A child tab carries its count, as the new UI's "Lines 13". Core already draws
+           * "Lines (13)" from view.recordCount in updateTabTitle - only when one parent record is
+           * selected - but nothing in core ever sets it, so this is the one line that was missing.
+           */
+          if (view && view.parentTabSet && view.updateTabTitle) {
+            count = countOf(this);
+            view.recordCount = count && count.length ? (count.capped ? this.dataPageSize + '+' : count.length) : null;
+            view.updateTabTitle();
           }
         } catch (e) {
           // A missing count is a missing count, not a broken grid.
@@ -403,12 +483,82 @@
         if (badge !== null) {
           return badge;
         }
-        return originalCell.apply(this, arguments);
+        var value = originalCell.apply(this, arguments);
+        var field = this.fields[fieldNum];
+        // Not in the row being edited inline: its cells are editors, or values the user is changing
+        // (ETP-6931, GRID-1).
+        if (value && recordNum !== this.getEditRow() && linkable(this, field, record)) {
+          return '<span class="' + FK_CLASS + '">' + value + '</span>';
+        }
+        return value;
+      },
+
+      setRecordErrorMessage: function (rowNum, msg) {
+        var result = originalRecordError.apply(this, arguments);
+        try {
+          showRowError(this, msg);
+        } catch (e) {
+          // The row keeps its error tint.
+        }
+        return result;
+      },
+
+      setRecordFieldErrorMessages: function (rowNum, errors) {
+        var result = originalFieldErrors.apply(this, arguments);
+        try {
+          if (errors && !isc.isAn.emptyObject(errors)) {
+            showRowError(this, OB.I18N.getLabel('OBUIAPP_ErrorInFields'));
+          }
+        } catch (e) {
+          // As above.
+        }
+        return result;
+      },
+
+      cellClick: function (record, rowNum, colNum) {
+        var field = this.getField(colNum);
+        try {
+          if (linkable(this, field, record) && rowNum !== this.getEditRow() && !modifierDown() &&
+              fkTarget()) {
+            OB.Utilities.openDirectView(this.view.standardWindow.windowId, field.refColumnName,
+              field.targetEntity, record[field.name], field.id);
+            return false;
+          }
+        } catch (e) {
+          // Then the click is an ordinary click on the cell.
+        }
+        return originalCellClick.apply(this, arguments);
       }
     });
   } catch (e) {
     if (typeof console !== 'undefined' && console.warn) {
       console.warn('Etendo Modern Skin could not adjust the grid', e);
+    }
+  }
+
+  /*
+   * The funnel that clears a list's filters is SmartClient's filter row action button. SmartClient
+   * gives it the width of the vertical scrollbar and parks it over the scrollbar's column, at the
+   * row's trailing end, outside the part that scrolls sideways; the filter cells are laid out short
+   * of it. The skin's scrollbars take no room, so the button measured nothing and the funnel showed
+   * as a sliver. A filter row reports a 28px scrollbar instead, so SmartClient itself sizes and
+   * places the button and the cells around a slot that stays in reach however far the list scrolls.
+   * (Correcting the widths after SmartClient's layout fought it: each pass undid the other's and the
+   * page froze.)
+   */
+  try {
+    if (isc.RecordEditor) {
+      var originalScrollbarSize = isc.RecordEditor.getPrototype().getScrollbarSize;
+      isc.RecordEditor.addProperties({
+        getScrollbarSize: function () {
+          var size = originalScrollbarSize.apply(this, arguments);
+          return this.isAFilterEditor && this.isAFilterEditor() ? Math.max(size, FUNNEL_WIDTH) : size;
+        }
+      });
+    }
+  } catch (e) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('Etendo Modern Skin could not widen the filter funnel', e);
     }
   }
 })();

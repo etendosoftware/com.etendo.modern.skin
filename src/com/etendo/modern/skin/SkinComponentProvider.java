@@ -13,8 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.enterprise.context.ApplicationScoped;
-
 import org.openbravo.client.kernel.BaseComponentProvider;
 import org.openbravo.client.kernel.Component;
 import org.openbravo.client.kernel.ComponentProvider;
@@ -36,8 +34,12 @@ import org.openbravo.client.kernel.ComponentProvider;
  * would freeze the bundle with whatever the first requesting user happened to have configured.
  * Everything client, role or user specific is therefore decided in the browser by
  * {@code etendo-skin.js}, which reads {@code OB.Properties}.
+ * <p>
+ * No CDI scope annotation: its package is {@code javax.enterprise} up to Etendo 26 and
+ * {@code jakarta.enterprise} from Etendo 27, so naming either one ties the module to one line of
+ * Core. The core's {@code beans.xml} discovers every class, so this stays a bean (dependent scope),
+ * as Core's own {@code ETRVSComponentProvider} does. The class keeps no state.
  */
-@ApplicationScoped
 @ComponentProvider.Qualifier(SkinComponentProvider.COMPONENT_TYPE)
 public class SkinComponentProvider extends BaseComponentProvider {
 
@@ -47,12 +49,6 @@ public class SkinComponentProvider extends BaseComponentProvider {
 
   @Override
   public Component getComponent(String componentId, Map<String, Object> parameters) {
-    if (NavMenuFoldersComponent.COMPONENT_ID.equals(componentId)) {
-      final NavMenuFoldersComponent component = getComponent(NavMenuFoldersComponent.class);
-      component.setId(componentId);
-      component.setParameters(parameters);
-      return component;
-    }
     throw new IllegalArgumentException("Component id " + componentId + " not supported.");
   }
 
@@ -64,10 +60,6 @@ public class SkinComponentProvider extends BaseComponentProvider {
     globalResources.add(createStaticResource(WEB_PATH + "js/etendo-skin.js", false));
     // Everything below must come after etendo-skin.js: each script stands down unless that one has
     // published OB.ETSkin.
-    // The menu folder ids the side navigation groups by. Per session, so a dynamic resource; see
-    // NavMenuFoldersComponent.
-    globalResources.add(createDynamicResource("org.openbravo.client.kernel/" + COMPONENT_TYPE + "/"
-        + NavMenuFoldersComponent.COMPONENT_ID));
     globalResources.add(createStaticResource(WEB_PATH + "js/etendo-skin-nav.js", false));
     globalResources.add(createStaticResource(WEB_PATH + "js/etendo-skin-topbar.js", false));
     globalResources.add(createStaticResource(WEB_PATH + "js/etendo-skin-toolbar.js", false));

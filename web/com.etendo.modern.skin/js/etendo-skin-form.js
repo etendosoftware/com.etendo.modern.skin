@@ -89,10 +89,11 @@
     }
 
     /*
-     * setNewState arrives in that same serialised block, so the form carries its own copy and the
-     * patch further down this file - which is on the prototype - is never the one that runs. It is
-     * wrapped here instead, and only when the instance really does shadow it, so a form built any
-     * other way is left to the prototype and does not get the work done twice.
+     * setNewState arrives in that same serialised block, so every form carries its own copy and a
+     * patch on the prototype never runs (Core's copy does not call up to it). It is wrapped here:
+     * the child pane split after a new record, and the user's field choice back in force when the
+     * form changes state - a field revealed for an error is hidden again once the record is saved
+     * (ETP-6931, FORM-7).
      */
     if (Object.prototype.hasOwnProperty.call(form, 'setNewState')) {
       newState = form.setNewState;
@@ -101,6 +102,10 @@
           var result = newState.apply(this, arguments);
           try {
             laterSplit(this.view, isNew);
+            // The field choice lives in the standard windows' part below; it registers itself here.
+            if (OB.ETSkin && OB.ETSkin.onFormNewState) {
+              OB.ETSkin.onFormNewState(this);
+            }
           } catch (e) {
             // A pane that will not move is a pane in its stock place.
           }
@@ -323,6 +328,32 @@
     }
   }
 
+  // ------------------------------------------------------- attachment actions
+
+  /*
+   * Core titles every attachment action as a bracketed link - '[ ' + label + ' ]' - and the stylesheet
+   * draws them as the new UI's rounded chips, where the brackets have no place. They are taken off
+   * where the title is read, and only for the buttons of a form's Attachments section: the same
+   * class is the link of the alert manager, pick and execute and other modules, which keep theirs.
+   */
+  try {
+    if (isc.OBLinkButtonItem && isc.OBAttachmentsLayout) {
+      var originalLinkTitle = isc.OBLinkButtonItem.getPrototype().getTitle;
+      isc.OBLinkButtonItem.addProperties({
+        getTitle: function () {
+          var title = originalLinkTitle.apply(this, arguments);
+          var layout = this.parentElement && this.parentElement.parentElement;
+          if (typeof title === 'string' && layout && isc.isA.OBAttachmentsLayout(layout)) {
+            return title.replace(/^\[\s*([\s\S]*?)\s*\]$/, '$1');
+          }
+          return title;
+        }
+      });
+    }
+  } catch (e) {
+    // The brackets stay, which is how Core draws them.
+  }
+
   // ------------------------------------------------------------ child panes
 
   /*
@@ -386,24 +417,6 @@
     }, 0);
   }
 
-  try {
-    var originalNewState = isc.OBViewForm.getPrototype().setNewState;
-    isc.OBViewForm.addProperties({
-      setNewState: function (isNew) {
-        var result = originalNewState.apply(this, arguments);
-        try {
-          laterSplit(this.view, isNew);
-        } catch (e) {
-          // As above.
-        }
-        return result;
-      }
-    });
-  } catch (e) {
-    if (typeof console !== 'undefined' && console.warn) {
-      console.warn('Etendo Modern Skin could not size the child panes', e);
-    }
-  }
 })();
 
 /*
@@ -421,13 +434,14 @@
  * the menu offers what this user's form and grid actually carry - Core only emits what the role may
  * see - and, for fields, the ones whose display logic holds for the record that is open.
  *
- * A REQUIRED FIELD THE USER HID. Validation, values and callouts are Etendo's and are left alone, so a
- * required field can be empty and off screen. Core keeps Save disabled while any required field is
- * empty, hidden or not, so the message bar says why, naming each hidden required field that is empty
- * with an action that shows the field and puts the focus in it. A save that still fails on a hidden
- * field - an autosave, a shortcut, an error from the server - gets the same line added to Core's own
- * error message. The reveal lasts until the form is given another record; it never changes the saved
- * choice.
+ * A REQUIRED FIELD THE USER HID. Validation, values and callouts are Etendo's and are left alone,
+ * so a required field can be empty and off screen. Save and the process buttons stay disabled while
+ * one is empty, as Core keeps them for an empty field it shows, and the message bar names each
+ * hidden required field that is empty with an action that shows the field and puts the focus in it.
+ * Core's validation skips a hidden field, so a save - the button, a shortcut, an autosave - first
+ * shows every hidden required field that is empty and lets Core stop the save on it. An error from
+ * the server on a hidden field gets the same line added to Core's own error message. The reveal
+ * lasts until the form is given another record; it never changes the saved choice.
  *
  * HOW A FIELD IS HIDDEN. With the form's own API and the flag Core already uses for exactly this:
  * hiddenInForm, which the form reads to skip a field in its sections, its display logic wrapper
@@ -451,18 +465,17 @@
  * the grey of the approved bars and the window is one white sheet.
  *
  * WHERE THE CHOICE LIVES. In localStorage, keyed by user, role and tab, so it survives closing and
- * reopening the window in this browser. It does not follow the user to another browser or device:
- * that needs the server-side store, which is the next step, not this one. The native form
+ * reopening the window in this browser. It does not follow the user to another browser or device;
+ * for the columns, a saved view of Classic does (Manage Views, see savedViewApplied). The native form
  * personalization is deliberately not used - this installation's licence makes Core skip it - and
  * its button, which here only answers with the licence notice, gives way to the Fields menu.
  *
  * THE LIST. Each grid of the window is given GO's proportions - 44px rows under a 40px header - and
- * its filter row is folded away behind a Filters button that brings it back; the criteria themselves
- * are never touched, so a filter that is on stays on and the button counts it. The same button that
- * offers the form's fields offers the grid's columns while the list is showing, kept per user, role
- * and tab like the fields. A window with child tabs gives the main list the larger share of the
- * split; the child tabs stay one resize bar away. The toolbar leads with Filters, New is GO's filled
- * primary in the list and Save is in the form, each with its word.
+ * keeps its filter row on screen, as Classic and the new UI do (the GO line folded it behind a
+ * Filters button; ETP-5931 dropped it). The same button that offers the form's fields offers the
+ * grid's columns while the list is showing, kept per user, role and tab like the fields. A window
+ * with child tabs gives the main list the larger share of the split; the child tabs stay one resize
+ * bar away. New is GO's filled primary in the list and Save is in the form, each with its word.
  *
  * The strings are this file's own, in Spanish, as agreed; they become AD messages when the design
  * leaves the rehearsal.
@@ -503,43 +516,75 @@
     ]
   };
   var COLUMN_STORE = 'etskin.columns.v1';
-  // GO's table: a 44px row under a 40px header.
-  var ROW_HEIGHT = 44;
-  var HEADER_HEIGHT = 40;
+  // The personalization id Core gives its Standard View, the window as it comes with no saved view.
+  var STANDARD_VIEW_ID = 'dummyId';
+  // The new UI's table, measured from workspace-ui: a dense 32px row under a 32px header. The row
+  // follows the density preference (etendo-skin.js, windowRow); 32px is comfortable.
+  var ROW_HEIGHT = 32;
+  var HEADER_HEIGHT = 32;
+  var rowHeight = function () {
+    return (OB.ETSkin && OB.ETSkin.density && OB.ETSkin.density.windowRow) || ROW_HEIGHT;
+  };
+  // The tree column holds the indent, chevron, checkbox and folder before its value: at the list's
+  // 100px an account code three levels down was cut to nothing.
+  var TREE_COLUMN_WIDTH = 240;
   // The lines' share of a split window; the main list takes the rest.
   var LINES_SHARE = '38%';
-  var FILTERS_TYPE = 'etskinFilters';
   // The toolbar's plain glyph width, and the widths of the two buttons that carry their word.
   var ICON_WIDTH = 32;
   var NEW_WIDTH = 96;
   var SAVE_WIDTH = 104;
   var GO_CLASS = 'etskin-go';
+  var CLASSIC_SHEET = 'web/com.etendo.modern.skin/css/etendo-skin-classic.css';
+  var CLASSIC_SHEET_ID = 'etskin-classic';
   var BUTTON_TYPE = 'etskinFields';
   var STORE = 'etskin.fields.v1';
   var MENU_WIDTH = 320;
+  /*
+   * The menu's words: core's label where core has one (CORE_TEXT below), otherwise the AD message
+   * ETMSK_L_form<Name> (formSearch, formShowAll...) through OB.ETSkin.labels, with the English here
+   * as the fallback.
+   */
   var TEXT = {
-    fields: 'Campos',
-    columns: 'Columnas',
-    filters: 'Filtros',
-    newRecord: 'Nuevo',
-    save: 'Guardar',
-    search: 'Buscar campo',
-    searchColumns: 'Buscar columna',
-    close: 'Cerrar',
-    inHiddenSection: 'En sección oculta',
-    showAll: 'Mostrar todos',
-    reset: 'Restablecer',
-    required: 'Obligatorio',
-    conditional: 'Según el registro',
-    forced: 'Visible por un error',
-    hiddenErrors: 'Hay campos con error que están ocultos:',
-    missingTitle: 'Faltan campos obligatorios que están ocultos',
-    reveal: 'Mostrar y enfocar',
-    none: 'Ningún campo coincide',
-    visible: 'visibles',
-    of: 'de',
-    unsaved: 'No se pudo guardar en este navegador: la elección vale hasta cerrar la sesión.'
+    fields: 'Fields',
+    columns: 'Columns',
+    newRecord: 'New',
+    save: 'Save',
+    search: 'Search field',
+    searchColumns: 'Search column',
+    close: 'Close',
+    inHiddenSection: 'In a hidden section',
+    showAll: 'Show all',
+    reset: 'Reset',
+    required: 'Required',
+    conditional: 'Depends on the record',
+    forced: 'Visible because of an error',
+    hiddenErrors: 'Some fields with errors are hidden:',
+    missingTitle: 'Some required fields are hidden',
+    reveal: 'Show and focus',
+    none: 'No field matches',
+    visibleCount: '{0} of {1} visible',
+    unsaved: 'Could not save in this browser: the choice lasts until the session ends.'
   };
+
+  // Words core already ships, translated by its own translation modules: used before the skin's.
+  var CORE_TEXT = {
+    fields: 'OBUIAPP_Personalization_HeaderFields',
+    columns: 'OBUISC_ListGrid.fieldVisibilitySubmenuTitle',
+    newRecord: 'OBUIAPP_New',
+    save: 'OBUIAPP_Save',
+    close: 'OBUIAPP_Close'
+  };
+
+  function text(name) {
+    var core = OB.I18N && OB.I18N.labels && CORE_TEXT[name] ? OB.I18N.labels[CORE_TEXT[name]] : null;
+    var labels = OB.ETSkin && OB.ETSkin.labels;
+    var key = 'form' + name.charAt(0).toUpperCase() + name.substring(1);
+    if (core) {
+      return String(core);
+    }
+    return labels && labels[key] ? String(labels[key]) : TEXT[name];
+  }
 
   var menu = null; // the one open menu: { canvas, view }
 
@@ -909,8 +954,10 @@
         item.etskinOwnShow = true;
         item.show = heldShow;
       }
+      // true keeps the item's showIf - its display logic. Without it SmartClient drops showIf for
+      // good and the field shows on records where its logic says hide (ETP-6931, FORM-1).
       if (item.hide) {
-        item.hide();
+        item.hide(true);
       }
       return;
     }
@@ -927,7 +974,7 @@
     // display logic hides it for this record. A hide() leaves the item invisible until something
     // shows it again, so waiting for the form to re-evaluate the logic is not enough.
     if (item.alwaysTakeSpace && item.show && appliesToRecord(item)) {
-      item.show();
+      item.show(true);
     }
   }
 
@@ -992,7 +1039,7 @@
    * collapsed section holding the field is expanded, since a field inside a closed section is as
    * invisible as a hidden one.
    */
-  function revealField(form, name) {
+  function revealField(form, name, noFocus) {
     var item = form && form.getItem ? form.getItem(name) : null;
     var sections, section, current;
     if (!item) {
@@ -1016,6 +1063,9 @@
     }
     form.markForRedraw();
     syncMissingNotice(form.view);
+    if (noFocus) {
+      return;
+    }
     setTimeout(function () {
       try {
         form.focusInItem(name);
@@ -1033,8 +1083,8 @@
     for (i = 0; i < items.length; i++) {
       section = items[i].etskinBySection ? sections[items[i].name] : null;
       links.push('<a href="#" class="etskin-reveal" data-form="' + esc(form.ID) + '" data-name="' +
-        esc(items[i].name) + '">' + esc(TEXT.reveal) + ' «' + esc(plainText(items[i].title || items[i].name)) +
-        '»' + (section ? ' (' + esc(TEXT.inHiddenSection.toLowerCase()) + ' «' +
+        esc(items[i].name) + '">' + esc(text('reveal')) + ' «' + esc(plainText(items[i].title || items[i].name)) +
+        '»' + (section ? ' (' + esc(text('inHiddenSection').toLowerCase()) + ' «' +
         esc(plainText(section.title || section.defaultValue || '')) + '»)' : '') + '</a>');
     }
     return links.join(' · ');
@@ -1100,7 +1150,7 @@
         bar.text.setContents(stripped + block);
       }
     } else {
-      bar.setMessage(isc.OBMessageBar.TYPE_WARNING, TEXT.missingTitle, block);
+      bar.setMessage(isc.OBMessageBar.TYPE_WARNING, text('missingTitle'), block);
       bar.etskinOwned = true;
     }
   }
@@ -1133,7 +1183,7 @@
     bar.etskinOwned = false;
     current = bar.text.getContents ? String(bar.text.getContents() || '') : '';
     bar.text.setContents(current.replace(/<div class="etskin-missing">[\s\S]*?<\/div>/, '') +
-      '<div class="etskin-hidden-errors">' + esc(TEXT.hiddenErrors) + ' ' + revealLinks(form, hidden) + '</div>');
+      '<div class="etskin-hidden-errors">' + esc(text('hiddenErrors')) + ' ' + revealLinks(form, hidden) + '</div>');
   }
 
   function clearForced(form) {
@@ -1187,6 +1237,40 @@
     }
   }
 
+  /*
+   * A saved view of Classic (Manage Views) keeps the grid's columns on the server, for the user, role
+   * or client it was saved for. While one is applied to the window it owns the columns: the menu
+   * shows and changes the grid as it is and leaves the choice kept in this browser alone, so saving
+   * the view stores what is on screen. The Standard View hands the columns back to that choice. Core
+   * only applies saved views under a professional licence; without one this is never true.
+   */
+  // Called from each form's own setNewState (the wrapper in the first part of this file).
+  function onFormNewState(form) {
+    if (isGoView(form.view)) {
+      clearForced(form);
+      applyChoices(form);
+    }
+  }
+
+  function savedViewApplied(view) {
+    var win = view && view.standardWindow;
+    var id = win && win.selectedPersonalizationId;
+    var pers, views, i;
+    if (!id || id === STANDARD_VIEW_ID) {
+      return false;
+    }
+    // Core keeps the id of a view that was deleted while applied; the choice kept in the browser
+    // takes over again then (ETP-6931, FORM-5).
+    pers = win.getClass().personalization;
+    views = pers && pers.views ? pers.views : [];
+    for (i = 0; i < views.length; i++) {
+      if (views[i].personalizationId === id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // The columns on offer: the grid's own field list, which Core built for this role, without its
   // internal columns - the selection box and the like, whose names start with an underscore.
   function gridColumns(grid) {
@@ -1216,6 +1300,9 @@
   function columnWanted(view, field, choices) {
     var defaults = COLUMN_DEFAULTS[view.tabId];
     var initial = view.viewGrid && view.viewGrid.etskinInitial;
+    if (savedViewApplied(view)) {
+      return !!view.viewGrid.fieldIsVisible(field.name);
+    }
     if (!choices) {
       choices = loadColumnChoices(view);
     }
@@ -1252,62 +1339,116 @@
     }
   }
 
-  // Core shows the row again on some redraws; a folded grid folds it back.
-  function keepFolded(grid) {
-    if (grid && grid.etskinFolded && grid.filterEditor && grid.filterEditor.isVisible &&
-        grid.filterEditor.isVisible()) {
-      setFolded(grid, true);
-    }
-  }
-
   /*
    * Shows and hides columns with the grid's own showField and hideField. While the filter row is on
    * screen SmartClient updates its cells one by one and trips over a column that has just gone, so
    * the row is folded for the change and unfolded after, when it lays itself out for the new columns.
    * It is never removed and created again: that leaves the old row's action button behind on the page.
    */
-  function applyColumns(view) {
+  function showColumns(view, wanted) {
     var grid = view && view.viewGrid;
-    var changes = [];
+    var show = [];
+    var hide = [];
     var cols, i, want, had;
     if (!grid || !grid.fieldIsVisible) {
       return;
     }
     cols = gridColumns(grid);
     for (i = 0; i < cols.length; i++) {
-      want = columnWanted(view, cols[i]);
+      want = !!wanted(cols[i]);
       if (want !== !!grid.fieldIsVisible(cols[i].name)) {
-        changes.push({ name: cols[i].name, show: want });
+        (want ? show : hide).push(cols[i].name);
       }
     }
-    if (!changes.length) {
+    if (!show.length && !hide.length) {
       return;
     }
     had = !grid.etskinFolded;
     if (had) {
       setFolded(grid, true);
     }
-    for (i = 0; i < changes.length; i++) {
-      if (changes[i].show) {
-        grid.showField(changes[i].name);
-      } else {
-        grid.hideField(changes[i].name);
+    // One call per direction: both take a list, and each call lays the whole grid out again.
+    grid.etskinApplying = true;
+    try {
+      if (show.length) {
+        grid.showField(show);
       }
+      if (hide.length) {
+        grid.hideField(hide);
+      }
+    } finally {
+      grid.etskinApplying = false;
     }
     if (had) {
       setFolded(grid, false);
     }
   }
 
+  // The choice kept in this browser, unless a saved view owns the columns.
+  function applyColumns(view) {
+    if (savedViewApplied(view)) {
+      return;
+    }
+    showColumns(view, function (field) {
+      return columnWanted(view, field);
+    });
+  }
+
   /*
-   * Once per grid: GO's row and header heights, the filter row folded away behind the Filters button
-   * - hidden, not removed, and the criteria exactly as they are - and the columns the user chose. The columns Core showed
-   * are remembered first, as the defaults of a tab this file has no list for.
+   * The grid header's own Columns submenu shows and hides columns too. What the user does there is
+   * the same choice as in the skin's menu, so it is kept the same way; otherwise the next change in
+   * the skin's menu put the column back (ETP-6931, FORM-6). Under a saved view the grid is the
+   * truth already and nothing is kept.
+   */
+  function keepGridChoice(view) {
+    var grid = view && view.viewGrid;
+    var choices, cols, i, shown, changed = false;
+    if (!grid || grid.etskinApplying || !grid.etskinGoGrid || savedViewApplied(view)) {
+      return;
+    }
+    choices = isc.addProperties({}, loadColumnChoices(view));
+    cols = gridColumns(grid);
+    for (i = 0; i < cols.length; i++) {
+      shown = !!grid.fieldIsVisible(cols[i].name);
+      if (shown !== columnWanted(view, cols[i], choices)) {
+        choices[cols[i].name] = shown;
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveColumnChoices(view, choices);
+      if (menu && menu.mode === 'columns' && menu.view === view) {
+        refreshMenu('');
+      }
+    }
+  }
+
+  // This tab's part of the saved view applied to the window, as Core keeps it after loading or saving.
+  function savedViewTab(view) {
+    var win = view.standardWindow;
+    var pers = win.getClass().personalization;
+    var views = pers && pers.views ? pers.views : [];
+    var i;
+    for (i = 0; i < views.length; i++) {
+      if (views[i].personalizationId === win.selectedPersonalizationId && views[i].viewDefinition) {
+        return views[i].viewDefinition[view.tabId] || null;
+      }
+    }
+    return null;
+  }
+
+  /*
+   * Once per grid: GO's row and header heights and the columns the user chose. The filter row stays
+   * on screen, as in Classic and the new UI (ETP-5931 dropped the GO line's Filters button). The columns Core showed
+   * are remembered first, as the defaults of a tab this file has no list for. It runs just before the
+   * grid's first draw, where changing heights and columns is cheap: on a drawn grid every one of those
+   * changes lays the whole grid out again.
    */
   function adaptGrid(view) {
     var grid = view && view.viewGrid;
+    var tree = view && view.treeGrid;
     var cols, i;
-    if (!grid || grid.etskinGoGrid || !grid.fieldIsVisible || !grid.isDrawn || !grid.isDrawn()) {
+    if (!grid || grid.etskinGoGrid || !grid.fieldIsVisible) {
       return;
     }
     grid.etskinGoGrid = true;
@@ -1317,12 +1458,17 @@
       grid.etskinInitial[cols[i].name] = !!grid.fieldIsVisible(cols[i].name);
     }
     if (grid.setCellHeight) {
-      grid.setCellHeight(ROW_HEIGHT);
+      grid.setCellHeight(rowHeight());
     }
     if (grid.setHeaderHeight) {
       grid.setHeaderHeight(HEADER_HEIGHT);
     }
-    setFolded(grid, true);
+    // The same tab shown as a tree is a second grid with the stock 25px rows: the records shrank
+    // the moment the user switched to the tree.
+    if (tree && tree.setCellHeight) {
+      tree.setCellHeight(rowHeight());
+      tree.setHeaderHeight(HEADER_HEIGHT);
+    }
     applyColumns(view);
   }
 
@@ -1332,7 +1478,6 @@
     var i;
     for (i = 0; i < views.length; i++) {
       adaptGrid(views[i]);
-      keepFolded(views[i] && views[i].viewGrid);
     }
     // Once the lines are on screen: a height set before that is overwritten when Core lays them out.
     if (win && win.view && win.view.childTabSet && !win.etskinGoSplit && win.view.childTabSet.isDrawn &&
@@ -1340,40 +1485,6 @@
       win.etskinGoSplit = true;
       win.view.childTabSet.setHeight(LINES_SHARE);
     }
-  }
-
-  // The filters in force, counted as the conditions a person set - one per column filtered.
-  function filterCount(grid) {
-    var count = 0;
-    // A child tab's grid is always narrowed to its parent record; that link is not a filter the user
-    // set, and Core leaves it out of its own filter handling the same way.
-    var parentProperty = grid && grid.view ? grid.view.parentProperty : null;
-    function walk(criteria) {
-      var list, i;
-      if (!criteria) {
-        return;
-      }
-      if (criteria.fieldName) {
-        if (String(criteria.fieldName).charAt(0) !== '_' && criteria.fieldName !== parentProperty) {
-          count++;
-        }
-        return;
-      }
-      list = criteria.criteria || [];
-      for (i = 0; i < list.length; i++) {
-        walk(list[i]);
-      }
-    }
-    try {
-      walk(grid.getCriteria ? grid.getCriteria() : null);
-    } catch (e) {
-      return 0;
-    }
-    // The window's own filter - Core's implicit one, shown by its funnel in the filter row - counts too.
-    if (grid.filterClause || grid.sqlFilterClause) {
-      count++;
-    }
-    return count;
   }
 
   function toolbarMember(view, type) {
@@ -1385,13 +1496,6 @@
       }
     }
     return null;
-  }
-
-  function refreshFiltersButton(view) {
-    var button = toolbarMember(view, FILTERS_TYPE);
-    if (button && button.updateState) {
-      button.updateState();
-    }
   }
 
   /*
@@ -1453,7 +1557,7 @@
         shown++;
       }
     }
-    return shown + ' ' + TEXT.of + ' ' + fields.length + ' ' + TEXT.visible;
+    return text('visibleCount').replace('{0}', shown).replace('{1}', fields.length);
   }
 
   // The tick is the user's choice, not the field's current state: a field revealed for an error
@@ -1461,22 +1565,22 @@
   // not on screen.
   function fieldTag(item, on) {
     if (item.etskinForced && !on) {
-      return TEXT.forced;
+      return text('forced');
     }
     if (item.etskinBySection && on) {
-      return TEXT.inHiddenSection;
+      return text('inHiddenSection');
     }
     if (item.required) {
-      return TEXT.required;
+      return text('required');
     }
     if (isc.isA.Function(item.obShowIf) || isc.isA.Function(item.showIf)) {
-      return TEXT.conditional;
+      return text('conditional');
     }
     return '';
   }
 
   function sectionTag(view, section) {
-    return section.etskinForced && !sectionWanted(view, section) ? TEXT.forced : '';
+    return section.etskinForced && !sectionWanted(view, section) ? text('forced') : '';
   }
 
   function rowHTML(item, section) {
@@ -1542,11 +1646,11 @@
       offeredByName[fields[i].name] = true;
     }
 
-    html.push('<div class="etskin-fields" role="dialog" aria-label="' + esc(TEXT.fields) + '">');
-    html.push(headHTML(TEXT.fields, countText(form)));
+    html.push('<div class="etskin-fields" role="dialog" aria-label="' + esc(text('fields')) + '">');
+    html.push(headHTML(text('fields'), countText(form)));
     html.push('<div class="etskin-fields-search"><span class="etskin-fields-search-icon"></span>' +
       '<input type="text" class="etskin-fields-input" autocomplete="off" spellcheck="false" placeholder="' +
-      esc(TEXT.search) + '" aria-label="' + esc(TEXT.search) + '"></div>');
+      esc(text('search')) + '" aria-label="' + esc(text('search')) + '"></div>');
     html.push('<div class="etskin-fields-list">');
     // In the form's order: the fields outside any section, then each section and its fields.
     for (i = 0; i < items.length; i++) {
@@ -1560,10 +1664,10 @@
       }
     }
     html.push('</div>');
-    html.push('<div class="etskin-fields-empty">' + esc(TEXT.none) + '</div>');
+    html.push('<div class="etskin-fields-empty">' + esc(text('none')) + '</div>');
     html.push('<div class="etskin-fields-foot"><button type="button" class="etskin-fields-all">' +
-      esc(TEXT.showAll) + '</button><button type="button" class="etskin-fields-reset">' +
-      esc(TEXT.reset) + '</button></div>');
+      esc(text('showAll')) + '</button><button type="button" class="etskin-fields-reset">' +
+      esc(text('reset')) + '</button></div>');
     html.push('<div class="etskin-fields-note"></div>');
     html.push('</div>');
     return html.join('');
@@ -1574,8 +1678,8 @@
   function headHTML(title, count) {
     return '<div class="etskin-fields-head"><span class="etskin-fields-title">' + esc(title) +
       '</span><span class="etskin-fields-count">' + esc(count) + '</span>' +
-      '<button type="button" class="etskin-fields-close" aria-label="' + esc(TEXT.close) + '" title="' +
-      esc(TEXT.close) + '"></button></div>';
+      '<button type="button" class="etskin-fields-close" aria-label="' + esc(text('close')) + '" title="' +
+      esc(text('close')) + '"></button></div>';
   }
 
   function columnCountText(view) {
@@ -1587,18 +1691,18 @@
         shown++;
       }
     }
-    return shown + ' ' + TEXT.of + ' ' + cols.length + ' ' + TEXT.visible;
+    return text('visibleCount').replace('{0}', shown).replace('{1}', cols.length);
   }
 
   function columnsMenuHTML(view) {
     var cols = gridColumns(view.viewGrid);
     var html = [];
     var i, title;
-    html.push('<div class="etskin-fields" role="dialog" aria-label="' + esc(TEXT.columns) + '">');
-    html.push(headHTML(TEXT.columns, columnCountText(view)));
+    html.push('<div class="etskin-fields" role="dialog" aria-label="' + esc(text('columns')) + '">');
+    html.push(headHTML(text('columns'), columnCountText(view)));
     html.push('<div class="etskin-fields-search"><span class="etskin-fields-search-icon"></span>' +
       '<input type="text" class="etskin-fields-input" autocomplete="off" spellcheck="false" placeholder="' +
-      esc(TEXT.searchColumns) + '" aria-label="' + esc(TEXT.searchColumns) + '"></div>');
+      esc(text('searchColumns')) + '" aria-label="' + esc(text('searchColumns')) + '"></div>');
     html.push('<div class="etskin-fields-list">');
     for (i = 0; i < cols.length; i++) {
       title = plainText(cols[i].title || cols[i].name);
@@ -1609,10 +1713,10 @@
         '<span class="etskin-fields-label">' + esc(title) + '</span></button>');
     }
     html.push('</div>');
-    html.push('<div class="etskin-fields-empty">' + esc(TEXT.none) + '</div>');
+    html.push('<div class="etskin-fields-empty">' + esc(text('none')) + '</div>');
     html.push('<div class="etskin-fields-foot"><button type="button" class="etskin-fields-all">' +
-      esc(TEXT.showAll) + '</button><button type="button" class="etskin-fields-reset">' +
-      esc(TEXT.reset) + '</button></div>');
+      esc(text('showAll')) + '</button><button type="button" class="etskin-fields-reset">' +
+      esc(text('reset')) + '</button></div>');
     html.push('<div class="etskin-fields-note"></div>');
     html.push('</div>');
     return html.join('');
@@ -1712,7 +1816,7 @@
     var saved = savePrefs(view, choices, sections || loadSectionChoices(view));
     applyChoices(view.viewForm);
     syncMissingNotice(view);
-    refreshMenu(saved ? '' : TEXT.unsaved);
+    refreshMenu(saved ? '' : text('unsaved'));
   }
 
   function toggleColumn(name) {
@@ -1722,11 +1826,18 @@
     if (!field) {
       return;
     }
+    if (savedViewApplied(view)) {
+      showColumns(view, function (col) {
+        return col.name === name ? !view.viewGrid.fieldIsVisible(name) : view.viewGrid.fieldIsVisible(col.name);
+      });
+      refreshMenu('');
+      return;
+    }
     choices = isc.addProperties({}, loadColumnChoices(view));
     choices[name] = !columnWanted(view, field, choices);
     saved = saveColumnChoices(view, choices);
     applyColumns(view);
-    refreshMenu(saved ? '' : TEXT.unsaved);
+    refreshMenu(saved ? '' : text('unsaved'));
   }
 
   function toggleSection(name) {
@@ -1766,6 +1877,13 @@
   function showAll() {
     var view = menu.view;
     var fields, choices, i, cols, saved;
+    if (menu.mode === 'columns' && savedViewApplied(view)) {
+      showColumns(view, function () {
+        return true;
+      });
+      refreshMenu('');
+      return;
+    }
     if (menu.mode === 'columns') {
       cols = gridColumns(view.viewGrid);
       choices = isc.addProperties({}, loadColumnChoices(view));
@@ -1774,7 +1892,7 @@
       }
       saved = saveColumnChoices(view, choices);
       applyColumns(view);
-      refreshMenu(saved ? '' : TEXT.unsaved);
+      refreshMenu(saved ? '' : text('unsaved'));
       return;
     }
     // Every field and every section.
@@ -1790,17 +1908,25 @@
   function reset() {
     var view = menu.view;
     var cleared;
+    if (menu.mode === 'columns' && savedViewApplied(view)) {
+      // Back to the saved view, applied again the way Core applies it (its sort and filter too).
+      if (savedViewTab(view)) {
+        OB.Personalization.applyViewDefinitionToView(view, savedViewTab(view), !!view.isShowingTree);
+      }
+      refreshMenu('');
+      return;
+    }
     if (menu.mode === 'columns') {
       cleared = clearColumnChoices(view);
       applyColumns(view);
-      refreshMenu(cleared ? '' : TEXT.unsaved);
+      refreshMenu(cleared ? '' : text('unsaved'));
       return;
     }
     cleared = clearChoices(view);
     clearForced(view.viewForm);
     applyChoices(view.viewForm);
     syncMissingNotice(view);
-    refreshMenu(cleared ? '' : TEXT.unsaved);
+    refreshMenu(cleared ? '' : text('unsaved'));
   }
 
   function closeMenu() {
@@ -1958,7 +2084,7 @@
   function registerButton() {
     OB.ToolbarRegistry.registerButton(BUTTON_TYPE, isc.OBToolbarIconButton, {
       buttonType: BUTTON_TYPE,
-      prompt: TEXT.fields,
+      prompt: text('fields'),
       // Refreshed by the skin's toolbar arrangement, which otherwise leaves the view buttons alone.
       etskinStateful: true,
       action: function () {
@@ -1992,65 +2118,154 @@
         if (handle) {
           handle.setAttribute('data-mode', mode);
         }
-        this.setPrompt(mode === 'columns' ? TEXT.columns : TEXT.fields);
+        this.setPrompt(mode === 'columns' ? text('columns') : text('fields'));
         this.show();
       }
     }, 360);
   }
 
-  /*
-   * Filters: the filter row, folded away by adaptGrid, comes back and goes again from here. Only the
-   * row is shown or hidden - the criteria are the grid's and stay as they are - and the button says
-   * how many are in force, so a list that is filtered never looks as if it were not.
-   */
-  function registerFiltersButton() {
-    OB.ToolbarRegistry.registerButton(FILTERS_TYPE, isc.OBToolbarIconButton, {
-      buttonType: FILTERS_TYPE,
-      prompt: TEXT.filters,
-      action: function () {
-        var grid = this.view && this.view.viewGrid;
-        if (!grid || !grid.filterEditor) {
-          return;
-        }
-        setFolded(grid, !grid.etskinFolded);
-        this.updateState();
-      },
-      updateState: function () {
-        var view = this.view;
-        var grid = view && view.viewGrid;
-        var handle = this.getHandle && this.getHandle();
-        var count;
-        if (!isGoView(view) || view.isShowingForm || !grid) {
-          this.hide();
-          return;
-        }
-        adaptWindow(view.standardWindow);
-        count = filterCount(grid);
-        if (handle) {
-          handle.setAttribute('data-badge', count ? ' · ' + count : '');
-          handle.setAttribute('aria-pressed', grid.etskinFolded ? 'false' : 'true');
-        }
-        this.show();
-      }
-    }, 1);
-  }
-
   // ------------------------------------------------------------------ hooks
 
   try {
-    document.documentElement.style.setProperty('--sk-fields-label', JSON.stringify(TEXT.fields));
-    document.documentElement.style.setProperty('--sk-columns-label', JSON.stringify(TEXT.columns));
-    document.documentElement.style.setProperty('--sk-filters-label', JSON.stringify(TEXT.filters));
-    document.documentElement.style.setProperty('--sk-new-label', JSON.stringify(TEXT.newRecord));
-    document.documentElement.style.setProperty('--sk-save-label', JSON.stringify(TEXT.save));
+    document.documentElement.style.setProperty('--sk-fields-label', JSON.stringify(text('fields')));
+    document.documentElement.style.setProperty('--sk-columns-label', JSON.stringify(text('columns')));
+    document.documentElement.style.setProperty('--sk-new-label', JSON.stringify(text('newRecord')));
+    document.documentElement.style.setProperty('--sk-save-label', JSON.stringify(text('save')));
     registerButton();
-    registerFiltersButton();
+
+    /*
+     * A process definition's parameter window draws every button the same: Done, Cancel, the
+     * report exports and the process's own buttons. The new UI fills only the action that runs the
+     * process and outlines the rest, so the others get a second base style before they are drawn
+     * (etendo-skin.css, OBFormButtonSecondary). Done - or View, the HTML run of a report - stays. A
+     * process with only its own buttons (Create Invoices from Orders: Refresh, Done) keeps the last
+     * one filled.
+     */
+    var originalButtonLayout = isc.OBParameterWindowView && isc.OBParameterWindowView.getPrototype().buildButtonLayout;
+    if (originalButtonLayout) {
+      isc.OBParameterWindowView.addProperties({
+        buildButtonLayout: function () {
+          var layout = originalButtonLayout.apply(this, arguments);
+          var primary = this.okButton || this.htmlButton;
+          var i;
+          // ponytail: "last own button is the main one" is a convention, not metadata; a process that
+          // puts its main action first gets it outlined. Read a flag from the AD if that shows up.
+          // Never Cancel: in a popup Core puts it last (ETP-6931, FORM-3).
+          for (i = layout ? layout.length - 1 : -1; !primary && i >= 0; i--) {
+            if (isc.isA.OBFormButton(layout[i]) && layout[i] !== this.cancelButton) {
+              primary = layout[i];
+            }
+          }
+          for (i = 0; layout && i < layout.length; i++) {
+            if (isc.isA.OBFormButton(layout[i]) && layout[i] !== primary) {
+              layout[i].baseStyle = 'OBFormButtonSecondary';
+            }
+          }
+          return layout;
+        }
+      });
+    }
+
+    var originalTreeFields = isc.OBTreeViewGrid && isc.OBTreeViewGrid.getPrototype().getTreeGridFields;
+    if (originalTreeFields) {
+      isc.OBTreeViewGrid.addProperties({
+        // Core copies the list's columns into the tree every time it is shown, widths included. The
+        // first one is the tree column; it gets its own copy, so the list keeps its width.
+        getTreeGridFields: function () {
+          var fields = originalTreeFields.apply(this, arguments);
+          if (fields && fields[0] && typeof fields[0].width === 'number' && fields[0].width < TREE_COLUMN_WIDTH &&
+              isGoView(this.view)) {
+            fields[0] = isc.addProperties({}, fields[0], { width: TREE_COLUMN_WIDTH });
+          }
+          return fields;
+        }
+      });
+    }
+
+    // A process's pick and execute grid (Add Payment, Create Lines From) is the window's grid too: its
+    // rows and header, and the window's class on the grid itself, so the grid and field rules written
+    // under it reach the grid in a process tab, which has no standard window around it. Core passes the
+    // row height from the skin's style token, which the grid parameter also sizes itself by.
+    if (OB.Styles && OB.Styles.Process && OB.Styles.Process.PickAndExecute) {
+      OB.Styles.Process.PickAndExecute.gridCellHeight = rowHeight();
+    }
+    if (isc.OBPickAndExecuteGrid) {
+      isc.OBPickAndExecuteGrid.addProperties({
+        headerHeight: HEADER_HEIGHT,
+        styleName: isc.OBPickAndExecuteGrid.getPrototype().styleName + ' ' + GO_CLASS
+      });
+    }
+
+    var originalGridDraw = isc.OBViewGrid.getPrototype().draw;
+    var originalFieldState = isc.OBViewGrid.getPrototype().fieldStateChanged;
+    isc.OBViewGrid.addProperties({
+      draw: function () {
+        if (!this.isDrawn() && isGoView(this.view) && this.view.viewGrid === this) {
+          try {
+            adaptGrid(this.view);
+          } catch (e) {
+            // A grid that cannot be adapted is drawn as Core made it.
+          }
+        }
+        return originalGridDraw.apply(this, arguments);
+      },
+      fieldStateChanged: function () {
+        var result = originalFieldState ? originalFieldState.apply(this, arguments) : undefined;
+        try {
+          if (this.view && this.view.viewGrid === this) {
+            keepGridChoice(this.view);
+          }
+        } catch (e) {
+          // The header's change stays on screen; the skin's menu may undo it later, as before.
+        }
+        return result;
+      }
+    });
+
+  /*
+   * A spacer has no display logic of its own, so when the display logic hides every field of a
+   * section around it - the SII section of a Sales Order outside Spain, for one - the spacer stays
+   * and leaves a 20px hole between two section cards that are otherwise 8px apart. A spacer whose
+   * nearest fields on both sides are hidden goes to no height with them, and gets its height back
+   * when one of them comes back. Runs after every server answer, when the display logic has been applied.
+   */
+  function syncOrphanSpacers(form) {
+    var items = form && form.getItems ? form.getItems() : null;
+    var i, j, before, after, orphan, changed;
+    for (i = 0; items && i < items.length; i++) {
+      if (!items[i] || items[i].Class !== 'SpacerItem') {
+        continue;
+      }
+      before = null;
+      after = null;
+      for (j = i - 1; j >= 0 && !before; j--) {
+        before = items[j].Class === 'SpacerItem' ? null : items[j];
+      }
+      for (j = i + 1; j < items.length && !after; j++) {
+        after = items[j].Class === 'SpacerItem' ? null : items[j];
+      }
+      orphan = !!before && !!after && !before.isVisible() && !after.isVisible();
+      // Height, not hide(): SmartClient still draws the row of a hidden spacer at its full height.
+      if (orphan && !items[i].etskinOrphan) {
+        items[i].etskinOrphan = true;
+        items[i].etskinHeight = items[i].height;
+        items[i].height = 0;
+        changed = true;
+      } else if (!orphan && items[i].etskinOrphan) {
+        items[i].etskinOrphan = false;
+        items[i].height = items[i].etskinHeight;
+        changed = true;
+      }
+    }
+    return changed;
+  }
 
     var originalSetFields = isc.OBViewForm.getPrototype().setFields;
-    var originalGoNewState = isc.OBViewForm.getPrototype().setNewState;
     var originalEditRecord = isc.OBViewForm.getPrototype().editRecord;
     var originalEditNewRecord = isc.OBViewForm.getPrototype().editNewRecord;
     var originalShowErrors = isc.OBViewForm.getPrototype().showErrors;
+    OB.ETSkin.onFormNewState = onFormNewState;
+
     isc.OBViewForm.addProperties({
       setFields: function () {
         var result = originalSetFields.apply(this, arguments);
@@ -2058,16 +2273,6 @@
           applyChoices(this);
         } catch (e) {
           // A form that cannot be narrowed still works: it simply shows every field.
-        }
-        return result;
-      },
-      setNewState: function () {
-        var result = originalGoNewState.apply(this, arguments);
-        try {
-          clearForced(this);
-          applyChoices(this);
-        } catch (e) {
-          // As above.
         }
         return result;
       },
@@ -2152,6 +2357,9 @@
           } finally {
             setTimeout(function () {
               try {
+                if (syncOrphanSpacers(form) && form.markForRedraw) {
+                  form.markForRedraw();
+                }
                 syncMissingNotice(form.view);
                 refreshMenu('');
               } catch (e) {
@@ -2185,6 +2393,107 @@
           }
         };
       }
+      var coreAllRequiredSet = OB.ViewFormProperties.allRequiredFieldsSet;
+      if (coreAllRequiredSet) {
+        /*
+         * Core counts only the required fields on screen, so a required field the user hid and left
+         * empty left Save, Save and Close and the process buttons enabled. Counted here too, the
+         * buttons stay as Core keeps them for an empty field it shows, and the message bar names the
+         * hidden field with the action that shows it.
+         */
+        OB.ViewFormProperties.allRequiredFieldsSet = function () {
+          var result = coreAllRequiredSet.apply(this, arguments);
+          try {
+            if (result && isGoView(this.view) && hiddenMissing(this).length) {
+              return false;
+            }
+          } catch (e) {
+            // Core's answer stands; the save itself still reveals the field.
+          }
+          return result;
+        };
+      }
+      var coreValidateForm = OB.ViewFormProperties.validateForm;
+      if (coreValidateForm) {
+        /*
+         * Core's validation skips a field hidden with hiddenInForm, so a required field the user hid
+         * and left empty reached the server and came back as a raw database error (ETP-6432). Every
+         * save - the button, the shortcut, the autosave - passes here first: the empty hidden required
+         * fields are shown for this record before Core validates, so Core stops the save with its own
+         * required-field error on a field that is now on screen.
+         */
+        OB.ViewFormProperties.validateForm = function () {
+          var missing, i, autoSaving;
+          try {
+            missing = isGoView(this.view) ? hiddenMissing(this) : [];
+            // Focus on the first field shown, and none during an autosave: Core runs the pending
+            // action right after a failed autosave and keeps the focus away on purpose (ETP-6931,
+            // FORM-4).
+            autoSaving = !!(this.view && this.view.standardWindow && this.view.standardWindow.isAutoSaving);
+            for (i = 0; i < missing.length; i++) {
+              revealField(this, missing[i].name, autoSaving || i > 0);
+            }
+          } catch (e) {
+            // Core validates either way; at worst the server answers as before.
+          }
+          return coreValidateForm.apply(this, arguments);
+        };
+      }
+    }
+
+    /*
+     * The Fields menu hides with Core's own hiddenInForm, and Core copies that flag from the live form
+     * whenever it reads the form for a saved view (Save View) or for its form personalization editor.
+     * A field the skin hid would then be saved as hidden by Core: gone from the Fields menu, and a
+     * required field without a default would leave Save disabled for good, for everyone the view or
+     * personalization reaches (ETP-6931, FORM-2). What Core reads is the form without the skin's
+     * choices; those stay per browser.
+     */
+    if (OB.Personalization && OB.Personalization.getPersonalizationDataFromForm) {
+      var coreFormData = OB.Personalization.getPersonalizationDataFromForm;
+      OB.Personalization.getPersonalizationDataFromForm = function (form) {
+        var result = coreFormData.apply(this, arguments);
+        var fields, item, i;
+        try {
+          fields = result && result.form && result.form.fields ? result.form.fields : [];
+          for (i = 0; i < fields.length; i++) {
+            item = form && form.getItem ? form.getItem(fields[i].name) : null;
+            if (item && item.etskinChooserHidden) {
+              delete fields[i].hiddenInForm;
+            }
+          }
+        } catch (e) {
+          // Core's data stands; the fields the skin hid may be saved as hidden.
+        }
+        return result;
+      };
+    }
+
+    /*
+     * Saved views (ETP-5940). Core applies one to a window when it opens (the default view) or when
+     * the user picks it. After the Standard View the choice kept in this browser is applied again;
+     * after a saved view nothing is (applyColumns steps aside), and an open Columns menu is refreshed.
+     */
+    if (OB.Personalization && OB.Personalization.applyViewDefinition) {
+      var coreApplyView = OB.Personalization.applyViewDefinition;
+      OB.Personalization.applyViewDefinition = function (persId, viewDefinition, standardWindow) {
+        var result = coreApplyView.apply(this, arguments);
+        var views, i;
+        try {
+          views = standardWindow && standardWindow.views ? standardWindow.views : [];
+          for (i = 0; i < views.length; i++) {
+            if (views[i].viewGrid && views[i].viewGrid.etskinGoGrid) {
+              applyColumns(views[i]);
+            }
+          }
+          if (menu && menu.mode === 'columns') {
+            refreshMenu('');
+          }
+        } catch (e) {
+          // The grid keeps the view's columns; the menu catches up when it is opened again.
+        }
+        return result;
+      };
     }
 
     if (isc.OBTabSetMain) {
@@ -2201,6 +2510,62 @@
         }
       });
     }
+
+    // A classic process popup (DocAction, Post, Create from Shipment) is an iframe of legacy HTML the
+    // kernel bundle never reaches: etendo-skin-classic.css is linked into it, and into its frames, as
+    // they load. Only pages carrying the 2.50 stylesheet are touched; a cross-origin frame throws on
+    // .document and is skipped. The page paints stock for a moment before the link applies.
+    var dressClassicFrame = function (win) {
+      var doc, link, tokens, i;
+      try {
+        doc = win.document;
+      } catch (e) {
+        return;
+      }
+      if (!doc || !doc.documentElement) {
+        return;
+      }
+      if (!doc.etskinClassicWatched) {
+        doc.etskinClassicWatched = true;
+        doc.addEventListener('load', onClassicFrameLoad, true);
+      }
+      if (doc.querySelector('link[href*="Openbravo_ERP_250.css"]') && !doc.getElementById(CLASSIC_SHEET_ID)) {
+        link = doc.createElement('link');
+        link.id = CLASSIC_SHEET_ID;
+        link.rel = 'stylesheet';
+        link.type = 'text/css';
+        link.href = OB.Application.contextUrl + CLASSIC_SHEET;
+        (doc.head || doc.documentElement).appendChild(link);
+        doc.documentElement.className += ' etskin-on';
+        // Custom properties do not cross into a frame: carry over the ones ETMSK_Theme set on this
+        // document, so a customer palette reaches the classic page too (ETP-6485).
+        tokens = document.documentElement.style;
+        for (i = 0; i < tokens.length; i++) {
+          if (tokens[i].indexOf('--sk-') === 0) {
+            doc.documentElement.style.setProperty(tokens[i], tokens.getPropertyValue(tokens[i]));
+          }
+        }
+      }
+      for (i = 0; i < win.frames.length; i++) {
+        dressClassicFrame(win.frames[i]);
+      }
+    };
+    var onClassicFrameLoad = function (event) {
+      var target = event.target;
+      if (target && (target.tagName === 'IFRAME' || target.tagName === 'FRAME')) {
+        dressClassicFrame(target.contentWindow);
+      }
+    };
+    // A classic report in a tab (OBClassicWindow) is the same legacy page in an unnamed iframe; its
+    // SmartClient canvas is the iframe's parent, named after the class.
+    document.addEventListener('load', function (event) {
+      var target = event.target;
+      var holder = target && target.parentNode;
+      if (target && target.tagName === 'IFRAME' && (target.name === 'OBClassicPopup_iframe' ||
+          (holder && holder.getAttribute && /^isc_OBClassicWindow_/.test(holder.getAttribute('eventproxy') || '')))) {
+        dressClassicFrame(target.contentWindow);
+      }
+    }, true);
 
     document.addEventListener('click', onClick, true);
     document.addEventListener('input', onInput, true);

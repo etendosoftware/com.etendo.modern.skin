@@ -16,16 +16,17 @@
  * which of the sixteen glyphs is the one you came for. That is the "breathes complexity" the
  * review was pointing at.
  *
- * This file gives the strip a shape:
+ * This file gives the strip the new UI's shape - one pill:
  *
- *   - Three small groups on the left - create, edit, record - separated by hairlines, with Save
- *     carrying the one filled accent on the screen. Seven glyphs where there were sixteen.
- *   - The six occasional ones (export, attach, clone, print, email, link) move into a single
- *     overflow menu. Nothing is removed; it is one click away and it has a name, which is more
- *     than a bare glyph offered.
- *   - The process buttons become one labelled "Actions" menu anchored at the right edge, next to
- *     the three view controls. A window with eight processes now costs 96px instead of 630px of
+ *   - On the left, one run of glyphs in the new UI's order: create and save first (New and Save
+ *     carry their word, from etendo-skin-form.js), refresh, delete and undo, then the occasional
+ *     ones (export, attach, clone, print, email, link) inline as the new UI shows them.
+ *   - After a hairline, the process buttons as one labelled "Actions" menu - the new UI's
+ *     "Available Process". A window with eight processes costs 96px instead of 630px of
  *     horizontal run, and none of them can fall off the screen.
+ *   - On the right, the view controls: Filters, Fields / Columns and the stock view glyphs.
+ *
+ * Buttons another module adds join the run while there is room and an overflow menu after that.
  *
  * How it hooks in
  *
@@ -55,33 +56,27 @@
   var GAP = 2;
   var LEFT_MARGIN = 12;
   var RIGHT_MARGIN = 24;
-  // A 1px rule centred in 13px of air: the gap is what separates the groups, the line only
-  // confirms it.
+  // A 1px rule centred in 13px of air, between the run of glyphs and Actions.
   var DIVIDER = 13;
   // Wide enough for the word plus the chevron the stylesheet draws after it.
   var ACTIONS_WIDTH = 96;
-  // "more than 100 records" is the longest string the readout ever holds.
-  var COUNT_WIDTH = 148;
-
+  // The new UI's order. Groups are only a name on the element now: the pill has no hairlines inside
+  // the run, and the stylesheet keys the round refresh on its group.
   var GROUPS = [
-    { name: 'create', types: ['newDoc', 'newRow'] },
-    { name: 'edit', types: ['save', 'savecloseX', 'undo'] },
-    { name: 'record', types: ['eliminate', 'refresh'] }
+    { name: 'create', types: ['newDoc', 'newRow', 'save', 'savecloseX'] },
+    { name: 'record', types: ['refresh'] },
+    { name: 'edit', types: ['eliminate', 'undo'] },
+    { name: 'more', types: ['clone', 'export', 'print', 'link', 'email', 'attach'] }
   ];
-  var MORE = ['export', 'attach', 'clone', 'print', 'email', 'link'];
-  // etskinFields is the Fields / Columns menu of the standard windows (etendo-skin-form.js).
+  // etskinFields is the Fields / Columns menu of the standard windows (etendo-skin-form.js), a glyph
+  // with its word.
   var VIEW = ['etskinFields', 'personalization', 'manageviews', 'gridAndFilter'];
-  // The field menu is a glyph with its word, so it is as wide as the word needs.
-  var FIELDS_WIDTH = 110;
-  // Buttons that lead the strip, before the create group: the standard windows' Filters (also from
-  // etendo-skin-form.js). A glyph with its word and, when filters are on, a count.
-  var LEAD = ['etskinFilters'];
-  var LEAD_WIDTH = 104;
+  var WIDE = { etskinFields: 110 };
   var PRIMARY = 'save';
 
-  // Beyond this the left run stops reading as a few groups and starts reading as a wall again, so
+  // Beyond this the run stops reading as one row of glyphs and starts reading as a wall again, so
   // buttons contributed by other modules spill into the overflow menu rather than extend it.
-  var MAX_LEFT = 9;
+  var MAX_LEFT = 18;
 
   /*
    * Stock buttons carry a prompt - a whole sentence explaining the action - and, for most of them,
@@ -199,10 +194,22 @@
   /*
    * Marks a canvas as something the stock toolbar loops may walk over but must not act on.
    * refreshCustomButtons disables and re-enables the keyboard shortcut of every entry of
-   * rightMembers, and the count readout is a Label, which has no shortcut to disable. A pair of
+   * rightMembers, and a canvas this file adds may have no shortcut to disable. A pair of
    * no-ops there is cheaper - and far less brittle - than teaching that loop about this file.
    */
+  /*
+   * The view icons sit in rightMembers, where Core expects process buttons only. Core walks that list
+   * itself in OBStandardWindow.setWindowSettings and reads button.contextView.tabId with no guard
+   * (non-accessible processes, Tab Access): without a contextView it threw and skipped the rest of
+   * the role's window settings (ETP-6931, TB-1). A context of no tab matches no tab and no view, so
+   * Core passes over the icons there and in refreshCustomButtonsView alike.
+   */
+  var NO_CONTEXT = {};
+
   function inert(canvas) {
+    if (!canvas.contextView) {
+      canvas.contextView = NO_CONTEXT;
+    }
     if (!canvas.disableShortcut) {
       canvas.disableShortcut = function () {};
     }
@@ -310,7 +317,29 @@
     });
   }
 
-  function overflowButton(buttons) {
+  /*
+   * A button that spills into the menu never reaches Core's initWidget, which gives every left member
+   * its standard properties (updateState, keyboard shortcut) and its toolbar. Given here, the menu
+   * can refresh each one as Core refreshes the strip, and shows only what Core would show, enabled
+   * as Core would enable it (ETP-6931, TB-4).
+   */
+  function prepareSpilled(toolbar, button) {
+    var props = isc.OBToolbar.BUTTON_PROPERTIES && isc.OBToolbar.BUTTON_PROPERTIES[button.buttonType];
+    if (props) {
+      isc.addProperties(button, props);
+    }
+    button.toolBar = toolbar;
+  }
+
+  function spilledShown(button) {
+    return button.visibility !== isc.Canvas.HIDDEN && button.visible !== false;
+  }
+
+  function overflowButton(toolbar, buttons) {
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      prepareSpilled(toolbar, buttons[i]);
+    }
     var button = isc.OBToolbarIconButton.create({
       autoDraw: false,
       buttonType: 'etskinMore',
@@ -319,9 +348,18 @@
       prompt: skinLabel('more', 'More actions'),
       action: function () {
         var entries = [];
-        var i;
-        for (i = 0; i < buttons.length; i++) {
-          entries.push({ button: buttons[i], title: labelFor(buttons[i]), honourVisible: false });
+        var j;
+        for (j = 0; j < buttons.length; j++) {
+          try {
+            if (buttons[j].updateState) {
+              buttons[j].updateState();
+            }
+          } catch (e) {
+            // The entry keeps its last state.
+          }
+          if (spilledShown(buttons[j])) {
+            entries.push({ button: buttons[j], title: labelFor(buttons[j]), honourVisible: false });
+          }
         }
         openMenu(menuFrom(entries), this);
       }
@@ -330,32 +368,27 @@
   }
 
   /*
-   * The grid's record count used to live in the filter row of the edit-link column, as a bare
-   * number under a blank header. That column is gone, and the number comes back here with a word
-   * attached. It is a plain Label rather than a button so it is never mistaken for one, and it is
-   * left unmarked so the toolbar measurements keep counting only controls.
-   *
-   * Written by etendo-skin-grid.js, which reaches it through toolbar.etskinCount.
-   */
-  function countReadout() {
-    return inert(isc.Label.create({
-      autoDraw: false,
-      width: COUNT_WIDTH,
-      height: ICON,
-      align: 'right',
-      valign: 'center',
-      wrap: false,
-      styleName: 'etskin-tb-count',
-      contents: ''
-    }));
-  }
-
-  /*
    * Re-evaluates displayIf for the record that is open now, synchronously and from values the
    * browser already holds - which is what refreshCustomButtonsView is for. The framework does the
    * same thing on every record and selection change, so this normally confirms what is already
    * there; it is what makes the first open of a window, before anything has changed, right too.
+   *
+   * Only for one record. refreshCustomButtonsView knows nothing of Core's other rules - every button
+   * hidden with no record selected, the multi-record rule with several, hidden while the form has
+   * errors - so in those cases the state Core's own refresh left stands (ETP-6931, TB-2: two orders
+   * selected offered a document action that runs on one).
    */
+  function singleRecord(context) {
+    var grid = context.isShowingTree ? context.treeGrid : context.viewGrid;
+    var form = context.isEditingGrid && context.viewGrid.getEditForm ? context.viewGrid.getEditForm()
+      : context.viewForm;
+    if (context.isShowingForm || context.isEditingGrid) {
+      return !(form && ((form.hasErrors && form.hasErrors()) ||
+        (form.allRequiredFieldsSet && !form.allRequiredFieldsSet())));
+    }
+    return !!grid && grid.getSelectedRecords().length === 1;
+  }
+
   function refreshState(toolbar, buttons) {
     var seen = [];
     var i, context;
@@ -363,6 +396,9 @@
       context = buttons[i].contextView;
       if (context && seen.indexOf(context) === -1) {
         seen.push(context);
+        if (!singleRecord(context)) {
+          continue;
+        }
         try {
           toolbar.refreshCustomButtonsView(context);
         } catch (e) {
@@ -414,7 +450,7 @@
     var left = [];
     var right = [];
     var spill = [];
-    var i, j, group, button, source, classes;
+    var i, j, group, button, source, classes, width;
 
     if (!toolbar.leftMembers || toolbar.leftMembers.length === 0) {
       toolbar.leftMembers = OB.ToolbarRegistry.getButtons(toolbar.view.tabId);
@@ -442,20 +478,8 @@
       return byType[type];
     }
 
-    for (i = 0; i < LEAD.length; i++) {
-      button = claim(LEAD[i]);
-      if (button) {
-        button.setWidth(LEAD_WIDTH);
-        mark(button, 'lead', 'etskin-tb-filters', LEAD_WIDTH);
-        left.push(button);
-      }
-    }
-
     for (i = 0; i < GROUPS.length; i++) {
       group = GROUPS[i];
-      if (left.length > 0) {
-        left.push(divider());
-      }
       for (j = 0; j < group.types.length; j++) {
         button = claim(group.types[j]);
         if (button) {
@@ -466,12 +490,6 @@
       }
     }
 
-    for (i = 0; i < MORE.length; i++) {
-      button = claim(MORE[i]);
-      if (button) {
-        spill.push(button);
-      }
-    }
     for (i = 0; i < VIEW.length; i++) {
       claim(VIEW[i]);
     }
@@ -500,26 +518,23 @@
 
     if (spill.length > 0) {
       left.push(divider());
-      button = overflowButton(spill);
+      button = overflowButton(toolbar, spill);
+      // Never drawn, so never destroyed with the strip (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(spill);
       mark(button, 'more', 'etskin-tb-overflow', ICON);
       left.push(button);
     }
 
-    toolbar.etskinCount = countReadout();
-    right.push(toolbar.etskinCount);
-
+    // Stock calls updateState on the left members only where they have one, and this has none.
+    left.push(divider());
     button = actionsButton(toolbar);
     mark(button, 'actions', 'etskin-tb-actions', ACTIONS_WIDTH);
-    right.push(button);
+    left.push(button);
+
     for (i = 0; i < VIEW.length; i++) {
       if (byType[VIEW[i]]) {
-        // Actions is a labelled pill and the view controls are bare glyphs; abutting them reads
-        // as one control with a word stuck to it. The rule that separates the groups on the left
-        // separates these two as well.
-        if (right[right.length - 1] === button) {
-          right.push(inert(divider()));
-        }
-        byType[VIEW[i]].setWidth(VIEW[i] === 'etskinFields' ? FIELDS_WIDTH : ICON);
+        width = WIDE[VIEW[i]] || ICON;
+        byType[VIEW[i]].setWidth(width);
         /*
          * manageviews is an icon button by class but a menu button by style: it keeps its
          * "Save View" title and draws no glyph, so at 32px the word is clipped to "S...".
@@ -536,8 +551,11 @@
             byType[VIEW[i]].prompt = labelFor(byType[VIEW[i]]);
           }
         }
-        mark(byType[VIEW[i]], 'right', classes, VIEW[i] === 'etskinFields' ? FIELDS_WIDTH : ICON);
-        if (byType[VIEW[i]].etskinStateful) {
+        mark(byType[VIEW[i]], 'right', classes, width);
+        // Stock kept these icons in leftMembers, where Core calls their updateState on every refresh:
+        // Personalize Form disables itself under OBUIAPP_WindowPersonalization_Override = N and
+        // Manage Views when there is nothing to show (ETP-6931, TB-3). Moved, they are refreshed here.
+        if (byType[VIEW[i]].etskinStateful || byType[VIEW[i]].updateState) {
           toolbar.etskinStateful = (toolbar.etskinStateful || []).concat([byType[VIEW[i]]]);
         }
         right.push(inert(byType[VIEW[i]]));
@@ -563,7 +581,7 @@
   function withdrawActionButtons(toolbar) {
     var members = toolbar.rightMembers || [];
     var drawn = [];
-    var i, button;
+    var i, button, spacers, next;
     for (i = 0; i < members.length; i++) {
       button = members[i];
       if (isActionButton(button) &&
@@ -572,10 +590,25 @@
       }
     }
     if (drawn.length > 0) {
-      toolbar.removeMembers(drawn);
+      spacers = [];
+      for (i = 0; i < drawn.length; i++) {
+        // Core puts a rightMembersMargin spacer after each right member; with the button gone it
+        // only pushed the view icons out of line between tabs (ETP-6931, TB-7).
+        next = toolbar.getMember(toolbar.getMemberNumber(drawn[i]) + 1);
+        if (next && !next.buttonType && !next.etskinMark && isc.isA.HLayout(next) &&
+            (!next.members || next.members.length === 0) && spacers.indexOf(next) === -1) {
+          spacers.push(next);
+        }
+      }
+      toolbar.removeMembers(drawn.concat(spacers));
+      for (i = 0; i < spacers.length; i++) {
+        spacers[i].destroy();
+      }
       for (i = 0; i < drawn.length; i++) {
         detach(drawn[i]);
       }
+      // Off the strip, they are no longer destroyed with it (TB-6).
+      toolbar.etskinOrphans = (toolbar.etskinOrphans || []).concat(drawn);
     }
   }
 
@@ -605,6 +638,12 @@
     };
     if (button.isDrawn && button.isDrawn() && button.clear) {
       button.clear();
+    }
+    // Hidden until a refresh says otherwise, as shown() reads it: on the strip a button no refresh
+    // has reached yet is not on screen, and isVisible() - which the Selenium suite asks before it
+    // runs a process - must not answer yes for it in the meantime.
+    if (button.visible !== true) {
+      button.visibility = isc.Canvas.HIDDEN;
     }
     return button;
   }
@@ -647,11 +686,16 @@
       var originalUpdateState = proto.updateButtonState;
       var originalShortcuts = proto.defineRightMembersShortcuts;
       var originalHideShow = proto.hideShowRightMembers;
+      var originalDestroy = proto.destroy;
 
       isc.OBToolbar.addProperties({
         initWidget: function () {
           try {
-            arrange(this);
+            // Only a window's toolbar is arranged. A process definition's parameter window has an
+            // OBToolbar too, with nothing on it, and got a stray divider and an Actions button.
+            if (isc.isA.OBStandardView(this.view)) {
+              arrange(this);
+            }
           } catch (e) {
             if (typeof console !== 'undefined' && console.warn) {
               console.warn('Etendo Modern Skin could not arrange the toolbar', e);
@@ -673,14 +717,41 @@
         /*
          * Stock reads this to walk the process buttons and refresh each one's display logic
          * against its view: the loop asks every entry for its contextView and then for that
-         * view's state. This file also parks its own canvases in rightMembers - the count
-         * readout, the Actions button, the view icons - because that array is what initWidget
+         * view's state. This file also parks its own canvases in rightMembers - the view
+         * icons - because that array is what initWidget
          * lays out, and none of them belongs to a view. Returning only the process buttons is
          * what stock already assumes it is getting, and it is what keeps that refresh - the one
          * that decides which options the record allows - running at all.
          */
         getRightMembers: function () {
           return actionButtons(this);
+        },
+
+        /*
+         * The process buttons taken off the strip, the buttons spilled into More and the last menu
+         * of Actions and More are not children of the toolbar, so Core's destroy never reached them
+         * and every closed window left them registered, holding its views (ETP-6931, TB-6).
+         */
+        destroy: function () {
+          var orphans = this.etskinOrphans || [];
+          var members = this.leftMembers || [];
+          var i;
+          try {
+            for (i = 0; i < members.length; i++) {
+              if (members[i] && members[i].etskinMenu && members[i].etskinMenu.destroy) {
+                members[i].etskinMenu.destroy();
+              }
+            }
+            for (i = 0; i < orphans.length; i++) {
+              if (orphans[i] && orphans[i].destroy && !orphans[i].destroyed) {
+                orphans[i].destroy();
+              }
+            }
+            this.etskinOrphans = null;
+          } catch (e) {
+            // What is left is garbage the page keeps, as before.
+          }
+          return originalDestroy.apply(this, arguments);
         },
 
         defineRightMembersShortcuts: function () {
@@ -697,8 +768,8 @@
           try {
             withdrawActionButtons(this);
             restamp(this);
-            // Stock refreshes only the left members. A view button that depends on the state of the
-            // view asks for the same refresh by carrying etskinStateful; no stock button does.
+            // Stock refreshes only the left members; the view icons moved to the right get the same
+            // refresh here (arrange collects them in etskinStateful).
             for (k = 0; this.etskinStateful && k < this.etskinStateful.length; k++) {
               if (this.etskinStateful[k].updateState) {
                 this.etskinStateful[k].updateState();
@@ -714,6 +785,37 @@
   } catch (e) {
     if (typeof console !== 'undefined' && console.warn) {
       console.warn('Etendo Modern Skin could not install the toolbar arrangement', e);
+    }
+  }
+
+  /*
+   * A button clicked into disabling - Cancel and back leaves the form with the pointer still on it -
+   * never hears the pointer go. SmartClient keeps Over as the state to return to and, when the form
+   * opens again and the button is enabled, draws it hovered with the pointer elsewhere. Enabling puts
+   * such a button back to its resting state. Only with the skin on: off, nothing of it stays
+   * (ETP-6931, TB-5).
+   */
+  try {
+    if (wanted() && isc.OBToolbarIconButton) {
+      var originalSetDisabled = isc.OBToolbarIconButton.getPrototype().setDisabled;
+      isc.OBToolbarIconButton.addProperties({
+        setDisabled: function (disabled) {
+          var result = originalSetDisabled.apply(this, arguments);
+          try {
+            if (!disabled && this.getState && this.getState() === 'Over' &&
+                !(this.isVisible() && this.containsEvent && this.containsEvent())) {
+              this.setState('');
+            }
+          } catch (e) {
+            // A button drawn hovered is a cosmetic slip, not a broken button.
+          }
+          return result;
+        }
+      });
+    }
+  } catch (e) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('Etendo Modern Skin could not reset toolbar hover states', e);
     }
   }
 })();

@@ -1,0 +1,172 @@
+{
+  "screen": "login",
+  "href": "http://localhost:8080/etendo/security/Login",
+  "recordedAt": "2026-12-23T15:43:04.809Z",
+  "sources": {
+    "css/etendo-skin.css": "4f8a857eb3f9a34f2836a43397b4f5e86d8c20d08787897eddbe6e24ae7073f7",
+    "css/etendo-skin-classic.css": "a93e2f2a2af43af559cf826969ecbc2c1b031d48c24c88d074bf52e48c273105",
+    "css/etendo-skin-login.css": "26ad1da6c43fce1bc8a5b5df9ffcd1d0e206b4be548c01cc29811abcada59f74",
+    "js/etendo-skin.js": "48f08f354e3fb9b2581c0f0e4acca4dc5d9d0c6b1d41c224cb2a3ce79cacfb8e",
+    "js/etendo-skin-nav.js": "2fdd060a8ec2fc7e9b674d1662fe549bd0e732f5dfe2f5c2735a3456fcf240fc",
+    "js/etendo-skin-topbar.js": "e5d1c01f23ccf88761c7ffe7268da44f851929756697b0e60e3af68829df4b90",
+    "js/etendo-skin-toolbar.js": "69359c53f3961b8adcd48e1b38b7ef392f0a6c3c3b339c3bde9a34e9176e0b5f",
+    "js/etendo-skin-form.js": "ec9f1f1a5277092ceba741193ad56ecec5c141b57389a62f849a74743e9d06e7",
+    "js/etendo-skin-grid.js": "cf6e11d227288134285c28d0c494e0983dd708db43759afdb1e87c937b038493"
+  },
+  "viewport": {
+    "w": 1440,
+    "h": 900
+  },
+  "tokens": {
+    "primary": "",
+    "accent": "",
+    "canvas": "",
+    "surface": "",
+    "text": ""
+  },
+  "topBar": {
+    "height": null,
+    "texts": [],
+    "logoHeight": null,
+    "imageHeights": [],
+    "box": null,
+    "marks": [],
+    "brandOnRail": false,
+    "clusterMid": null,
+    "cluster": null
+  },
+  "toolbar": null,
+  "grid": {
+    "headerCells": [],
+    "cellSample": [],
+    "rowHeight": null,
+    "rowSeparator": null,
+    "chromeLeftWidth": null,
+    "frozenWidth": null,
+    "banner": null,
+    "filterBadge": null
+  },
+  "form": null,
+  "panes": {
+    "form": null,
+    "grid": null,
+    "childStrip": null,
+    "childPane": null,
+    "viewportHeight": 900
+  },
+  "statusBar": null,
+  "nav": null,
+  "paint": {
+    "grid": {
+      "cols": 180,
+      "rows": 112,
+      "step": 8
+    },
+    "contentArea": 1296000,
+    "byColour": [
+      {
+        "color": "245,246,250",
+        "share": 86.11,
+        "white": false
+      },
+      {
+        "color": "252,252,253",
+        "share": 12.04,
+        "white": true
+      },
+      {
+        "color": "0,3,13",
+        "share": 1.02,
+        "white": false
+      },
+      {
+        "color": "236,232,246",
+        "share": 0.83,
+        "white": false
+      }
+    ],
+    "largestRegion": {
+      "color": "245,246,250",
+      "share": 86.11,
+      "white": false
+    },
+    "largestColouredRegion": {
+      "color": "245,246,250",
+      "share": 86.11
+    },
+    "largestNonWhiteShare": 86.11,
+    "lavenderElements": [
+      {
+        "cls": "",
+        "w": 1440,
+        "h": 900
+      },
+      {
+        "cls": "left-align",
+        "w": 398,
+        "h": 56
+      },
+      {
+        "cls": "dojoValidateValid Login_TextBox",
+        "w": 334,
+        "h": 32
+      }
+    ]
+  },
+  "accents": [],
+  "login": {
+    "panel": {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "background": "rgba(0, 0, 0, 0)",
+      "backgroundImage": "url(\"http://localhost:8080/etendo/web/images/etendo/left-img.jpg\")",
+      "gradientStops": 0,
+      "filter": "none",
+      "blurred": false,
+      "contentElements": 0,
+      "contentText": []
+    },
+    "primary": "rgba(0, 0, 0, 0)",
+    "heading": {
+      "text": "Log In",
+      "size": 24,
+      "weight": 600
+    },
+    "inputs": [
+      {
+        "height": 32,
+        "radius": 4,
+        "border": 0
+      },
+      {
+        "height": 32,
+        "radius": 4,
+        "border": 0
+      }
+    ],
+    "footer": {
+      "size": 12,
+      "color": "rgb(100, 116, 139)"
+    }
+  },
+  "typography": {
+    "sizes": [
+      12,
+      14,
+      16,
+      24
+    ],
+    "sizeCounts": {
+      "12": 4,
+      "14": 2,
+      "16": 1,
+      "24": 1
+    },
+    "uppercase": [],
+    "weight700": []
+  }
+}

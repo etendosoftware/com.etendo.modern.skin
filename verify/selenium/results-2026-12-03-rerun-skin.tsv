@@ -1,0 +1,7 @@
+15:43	skin	SALaOrderToInvoiceTest	277.036	PASS	
+15:47	skin	PROeOrderToLandedCostTest	257.175	PASS	
+15:50	skin	ADMaSetupUserAndRoleTest	152.359	PASS	
+15:54	skin	ADMbSetupProductTest	235.668	PASS	
+15:56	skin	FINbInvoiceToPaymentTest	119.959	PASS	
+15:58	skin	FINcFinancialAccountAddTransactionTest	135.5	PASS	
+16:01	skin	FINeManualReconciliationTest	143.44	PASS	

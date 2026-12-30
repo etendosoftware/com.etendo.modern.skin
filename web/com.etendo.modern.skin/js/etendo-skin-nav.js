@@ -12,7 +12,7 @@
  *
  * Moves the application menu out of the "Application" dropdown in the navigation bar and into a
  * permanent panel on the left, the way Etendo's React skin presents it. Controlled by the
- * ETSKIN_Navigation preference; anything other than 'sidebar' leaves the stock navigation alone.
+ * ETMSK_Navigation preference; anything other than 'sidebar' leaves the stock navigation alone.
  *
  * Nothing here needs a server round trip. OB.Application.menu is already the complete menu tree,
  * emitted per session by application-menu.js.ftl, and OBApplicationMenuTree#itemClick is already
@@ -35,16 +35,30 @@
 (function () {
   'use strict';
 
-  // Etendo GO's proportions: 240px open, 56px collapsed.
-  var NAV_WIDTH = 240;
+  // 260px open, as the new UI's panel (workspace-ui); 56px collapsed, as Etendo GO's rail.
+  var NAV_WIDTH = 260;
   var RAIL_WIDTH = 56;
   var COLLAPSE_KEY = 'etskin.nav.collapsed';
-  var RECENT_LIST = 'UINAVBA_MenuRecentList';
+  // The list the workspace's Recent Views showed: every view opened, from the menu, Quick Launch, a
+  // link or an alert. UINAVBA_MenuRecentList only records menu clicks (ETP-6931, NAV-2).
+  var RECENT_LIST = 'OBUIAPP_RecentViewList';
+  var RECENT_DOCUMENTS = 'OBUIAPP_RecentDocumentsList';
+
+  // The brand head over the panel: the top bar's height, so its hairline meets the bar's floor.
+  var BRAND_HEIGHT = 62;
+  var HEAD_TOGGLE_WIDTH = 48;
+  // The workspace's Add Widget and Admin Others popovers.
+  var DIALOG_WIDTH = 320;
 
   var sidebar = null; // the isc.Canvas
+  var brandSlot = null; // the head the top bar puts the logos in (etendo-skin-topbar.js)
+  var sideColumn = null; // [brandSlot, sidebar], the full height of the window
+  var headToggle = null; // the open / close button at the end of the brand head
+  var contentColumn = null; // [top bar, main view], beside the panel
+  // The panel's width changes over this long, so opening and closing read as one movement.
+  var SLIDE_MS = 180;
   var menuDelegate = null; // an OBApplicationMenuTree, used only for itemClick
   var menuData = null;
-  var grouped = false; // menuData is GO's grouping of the menu rather than the menu itself
   // The index path of the node whose window is open, kept because the row it names is not always
   // the row that carries the mark; see applyCurrent.
   var currentPath = null;
@@ -58,7 +72,7 @@
 
   function wanted() {
     // etendo-skin.js publishes OB.ETSkin only when it decided the skin is on, so this follows the
-    // ETSKIN_Enabled and SKINLEG_LegacySkin decisions without repeating them.
+    // ETMSK_Enabled and SKINLEG_LegacySkin decisions without repeating them.
     if (typeof OB === 'undefined' || !OB || !OB.ETSkin) {
       return false;
     }
@@ -73,7 +87,7 @@
     if (isPopupDocument()) {
       return false;
     }
-    var mode = properties().ETSKIN_Navigation;
+    var mode = properties().ETMSK_Navigation;
     return !mode || mode === 'sidebar';
   }
 
@@ -93,7 +107,13 @@
       if (window.name === 'PROCESS' || (window.top && window.top.name === 'PROCESS')) {
         return true;
       }
-      if (window.opener) {
+    } catch (ignored) {
+      // Cross-origin top: nothing to read, and the shapes above already answered for our own frames.
+    }
+    // Opened by the application itself, not by any page: Etendo opened from a portal with
+    // window.open keeps its panel (ETP-6931, NAV-6). A foreign opener throws on read.
+    try {
+      if (window.opener && window.opener.OB && window.opener.OB.Application) {
         return true;
       }
     } catch (ignored) {
@@ -260,294 +280,16 @@
   }
 
   function iconMarkup(node, depth, index) {
-    // Only sections carry a glyph, as in Etendo GO. Everything below a section hangs off the thin
-    // guide line under that glyph instead, which is what keeps a 277 entry tree quiet.
-    if (depth > 0) {
-      return '';
-    }
-    // Artwork is a section level idea, so it is only consulted for the top of the tree.
+    // Artwork is a section level idea, so it is only consulted for the top of the tree. Deeper
+    // nodes keep the glyph that says what kind of thing they open, as the new UI does.
     var art = depth === 0 ? artworkFor(node) : null;
     if (art) {
       return '<img class="etskin-nav-art" src="' + esc(art) + '" alt="">';
     }
     if (depth === 0) {
-      return '<span class="etskin-nav-icon etskin-nav-icon-sec-' + (node.etskinGlyph || sectionGlyph(index)) + '"></span>';
+      return '<span class="etskin-nav-icon etskin-nav-icon-sec-' + sectionGlyph(index) + '"></span>';
     }
     return '<span class="etskin-nav-icon etskin-nav-icon-' + iconFor(node) + '"></span>';
-  }
-
-  // -------------------------------------------------------------- grouping
-
-  /*
-   * Etendo GO's arrangement of the menu: a few named groups - General, Commercial, Operations,
-   * Finance, System - each holding short categories, and each category its windows in one flat
-   * list. Classic's menu is sixteen module folders, each with Transactions, Analysis Tools and Setup
-   * folders under it, so the panel regroups the session's own menu into that shape. Nothing is
-   * added and nothing the role cannot see appears: every entry below is an entry of
-   * OB.Application.menu, and a category the role has nothing in is left out.
-   *
-   * Categories name their sources by menu id, never by title, so the map holds in every language
-   * and survives a client renaming a folder. OB.Application.menu does not carry them - a folder has no
-   * id at all, and an entry's id is that of what it opens - so NavMenuFoldersComponent publishes them
-   * as OB.ETSkinMenuFolders, a tree of the same shape. Without it, or when the two disagree, the
-   * panel keeps the stock tree.
-   *
-   * A source brings its whole subtree, and a more specific source claimed by another category is
-   * taken out of it - Security lives inside General Setup, Invoices inside Financial Management.
-   * Inside a source, the entries are listed flat, a Transactions folder is opened into that list, the
-   * Analysis Tools and Setup folders of every source in the category are merged into one Analysis
-   * and one Setup group at the end, and any other folder stays a group of its own. Whatever no
-   * category claims is not lost: it goes under Other, folder and all.
-   *
-   * Labels are skin words (ETSKIN_L_nav*), with the English written here as the fallback.
-   */
-  var NAV_SECTIONS = [
-    { key: 'General', items: [{ key: 'Home', glyph: 'home', home: true }] },
-    {
-      key: 'Commercial',
-      items: [
-        // Business Partner, Business Partner Info, Business Partner Setup, Partner Relations.
-        { key: 'Partners', glyph: 'users', from: ['110', '394', '800238', '263'] },
-        { key: 'Sales', glyph: 'trend', from: ['166'] },
-        { key: 'Projects', glyph: 'briefcase', from: ['160'] }
-      ]
-    },
-    {
-      key: 'Operations',
-      items: [
-        { key: 'Purchases', glyph: 'inbound', from: ['203'] },
-        // Warehouse Management, with the EMOS warehouse windows that sit in it.
-        { key: 'Inventory', glyph: 'package', from: ['800243'] },
-        { key: 'Production', glyph: 'factory', from: ['800121'] },
-        { key: 'Planning', glyph: 'clipboard', from: ['800212'] },
-        // Product, Product Setup, Pricing, Product Management.
-        { key: 'Products', glyph: 'tag', from: ['126', '800239', '800240', '183'] }
-      ]
-    },
-    {
-      key: 'Finance',
-      items: [
-        // Receivables and Payables, and the EMOS Invoice Monitor and Collections and Payments.
-        {
-          key: 'Billing',
-          glyph: 'card',
-          from: ['236', 'D939BE0C45FF7EB26F0EDC55B9D26D0C', 'DEE2FB4A19279DE4D82BCF06D2B9ACD2']
-        },
-        { key: 'Accounting', glyph: 'book', from: ['800252'] },
-        { key: 'Assets', glyph: 'building', from: ['345'] },
-        // Performance Measurement, Business Intelligence and the EMOS Financial Overview.
-        { key: 'Analysis', glyph: 'chart', from: ['158', '1004400006', '18A7370FE2B581C2A84F2E17C2C63915'] }
-      ]
-    },
-    {
-      key: 'System',
-      items: [
-        { key: 'Settings', glyph: 'sliders', from: ['155'] },
-        { key: 'Security', glyph: 'shield', from: ['367'] },
-        { key: 'Dictionary', glyph: 'layers', from: ['153'] },
-        // Jobs.
-        { key: 'Processes', glyph: 'bolt', from: ['3A59F70F148D4BE49D38E9935CDFE3C7'] },
-        // Etendo RX, and Integrations Configuration from General Setup.
-        {
-          key: 'Integrations',
-          glyph: 'plug',
-          from: ['56A75A71AF5A4CB6AD2C0BB1BBE7EA7C', '8AC84D3FD82742C0B064787BCECC412C']
-        },
-        // Copilot.
-        { key: 'Assistant', glyph: 'star', from: ['BD2E5BFEF0AE4D02ADA0902974C2B66D'] },
-        // The rest of Service: Knowledge and Reports.
-        { key: 'Support', glyph: 'compass', from: ['271'] },
-        { key: 'Other', glyph: 'grid', other: true }
-      ]
-    }
-  ];
-
-  var NAV_FALLBACK = {
-    General: 'General', Commercial: 'Commercial', Operations: 'Operations', Finance: 'Finance',
-    System: 'System', Home: 'Home', Partners: 'Partners', Sales: 'Sales', Projects: 'Projects',
-    Purchases: 'Purchases', Inventory: 'Inventory', Production: 'Production', Planning: 'Planning',
-    Products: 'Products', Billing: 'Billing', Accounting: 'Accounting', Assets: 'Assets',
-    Analysis: 'Analysis', Settings: 'Settings', Security: 'Security', Dictionary: 'Dictionary',
-    Processes: 'Processes', Integrations: 'Integrations', Assistant: 'AI assistant',
-    Support: 'Support', Other: 'Other', SubAnalysis: 'Analysis', SubSetup: 'Setup'
-  };
-
-  // Deprecated.
-  var NAV_HIDDEN = { '800257': true };
-
-  // Every module's Transactions folder: opened into the category's own list.
-  var NAV_FLATTEN = {
-    '800242': true, '800244': true, '800245': true, '800247': true, '800249': true,
-    '800250': true, '800253': true, '800254': true
-  };
-
-  // Every module's Analysis Tools and Setup folders, and Business Partner Setup: merged, per
-  // category, into one group each.
-  var NAV_MERGE = {
-    '280': 'SubAnalysis', '800075': 'SubAnalysis', '800076': 'SubAnalysis', '800077': 'SubAnalysis',
-    '800078': 'SubAnalysis', '800079': 'SubAnalysis', '800081': 'SubAnalysis', '800141': 'SubAnalysis',
-    '164': 'SubSetup', '167': 'SubSetup', '272': 'SubSetup', '800189': 'SubSetup', '800233': 'SubSetup',
-    '800248': 'SubSetup', '800251': 'SubSetup', '800255': 'SubSetup', '800256': 'SubSetup',
-    '800238': 'SubSetup'
-  };
-
-  function navLabel(key) {
-    var labels = OB.ETSkin && OB.ETSkin.labels;
-    var name = 'nav' + key;
-    return (labels && labels[name]) || NAV_FALLBACK[key] || key;
-  }
-
-  function isFolderNode(node) {
-    return !!(node && node.submenu && node.submenu.length);
-  }
-
-  /*
-   * Gives every node of the menu the menu id its twin in OB.ETSkinMenuFolders carries. False, and the
-   * caller keeps the stock tree, the moment the two shapes disagree: grouping a menu by ids that
-   * belong to some other menu would put windows in the wrong place without anyone noticing.
-   */
-  function annotateFolders(list, ids) {
-    var i, node, id;
-    if (!list || !ids || ids.length !== list.length) {
-      return false;
-    }
-    for (i = 0; i < list.length; i++) {
-      node = list[i];
-      id = ids[i];
-      if (isFolderNode(node)) {
-        if (!id || typeof id !== 'object' || typeof id[0] !== 'string' || !annotateFolders(node.submenu, id[1])) {
-          return false;
-        }
-        node.etskinMenuId = id[0];
-      } else if (typeof id !== 'string' || !id) {
-        return false;
-      } else {
-        node.etskinMenuId = id;
-      }
-    }
-    return true;
-  }
-
-  function menuIdOf(node) {
-    return String(node.etskinMenuId || '');
-  }
-
-  function hasClaimedDescendant(node, claims) {
-    var i;
-    if (!isFolderNode(node)) {
-      return false;
-    }
-    for (i = 0; i < node.submenu.length; i++) {
-      if (claims[menuIdOf(node.submenu[i])] || hasClaimedDescendant(node.submenu[i], claims)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  // The tree the panel renders, or null to keep the stock one. Does not modify the menu's entries
-  // beyond the menu ids annotateFolders writes; the groups it returns are new objects.
-  function groupMenu(menu, folders) {
-    var claims = {};
-    var buckets = {};
-    var out = [];
-    var s, c, i, section, category, bucket, items, mergeKey;
-
-    if (!menu || !menu.length || !annotateFolders(menu, folders)) {
-      return null;
-    }
-
-    for (s = 0; s < NAV_SECTIONS.length; s++) {
-      for (c = 0; c < NAV_SECTIONS[s].items.length; c++) {
-        category = NAV_SECTIONS[s].items[c];
-        buckets[category.key] = { flat: [], groups: [], merged: { SubAnalysis: [], SubSetup: [] } };
-        for (i = 0; category.from && i < category.from.length; i++) {
-          claims[category.from[i]] = category.key;
-        }
-      }
-    }
-
-    function addSource(key, node) {
-      var b = buckets[key];
-      var j, child, childId;
-      if (!isFolderNode(node)) {
-        b.flat.push(node);
-        return;
-      }
-      // A source that is itself a Setup folder joins the category's Setup group.
-      if (NAV_MERGE[menuIdOf(node)]) {
-        b.merged[NAV_MERGE[menuIdOf(node)]] = b.merged[NAV_MERGE[menuIdOf(node)]].concat(node.submenu);
-        return;
-      }
-      for (j = 0; j < node.submenu.length; j++) {
-        child = node.submenu[j];
-        childId = menuIdOf(child);
-        if (NAV_HIDDEN[childId]) {
-          continue;
-        }
-        if (claims[childId] && claims[childId] !== key) {
-          addSource(claims[childId], child);
-        } else if (!isFolderNode(child)) {
-          b.flat.push(child);
-        } else if (NAV_FLATTEN[childId]) {
-          addSource(key, child);
-        } else if (NAV_MERGE[childId]) {
-          b.merged[NAV_MERGE[childId]] = b.merged[NAV_MERGE[childId]].concat(child.submenu);
-        } else {
-          b.groups.push(child);
-        }
-      }
-    }
-
-    function walk(list) {
-      var j, node, id;
-      for (j = 0; j < list.length; j++) {
-        node = list[j];
-        id = menuIdOf(node);
-        if (NAV_HIDDEN[id]) {
-          continue;
-        }
-        if (claims[id]) {
-          addSource(claims[id], node);
-        } else if (hasClaimedDescendant(node, claims)) {
-          walk(node.submenu);
-        } else if (isFolderNode(node)) {
-          buckets.Other.groups.push(node);
-        } else {
-          buckets.Other.flat.push(node);
-        }
-      }
-    }
-
-    walk(menu);
-
-    for (s = 0; s < NAV_SECTIONS.length; s++) {
-      section = NAV_SECTIONS[s];
-      for (c = 0; c < section.items.length; c++) {
-        category = section.items[c];
-        if (category.home) {
-          out.push({ title: navLabel(category.key), etskinHome: true, etskinGlyph: category.glyph, etskinSection: section.key });
-          continue;
-        }
-        bucket = buckets[category.key];
-        items = bucket.flat.concat(bucket.groups);
-        for (mergeKey in bucket.merged) {
-          if (bucket.merged.hasOwnProperty(mergeKey) && bucket.merged[mergeKey].length) {
-            items.push({ title: navLabel(mergeKey), type: 'folder', submenu: bucket.merged[mergeKey] });
-          }
-        }
-        if (items.length) {
-          out.push({
-            title: navLabel(category.key),
-            type: 'folder',
-            submenu: items,
-            etskinGlyph: category.glyph,
-            etskinSection: section.key
-          });
-        }
-      }
-    }
-    return out;
   }
 
   // Nodes are addressed by their index path into OB.Application.menu ("0.4.2") rather than by id:
@@ -574,21 +316,11 @@
   function renderNodes(list, prefix, depth) {
     var html = [];
     var i, node, path, isFolder;
-    var section = null;
 
     for (i = 0; i < list.length; i++) {
       node = list[i];
       path = prefix === '' ? String(i) : prefix + '.' + i;
       isFolder = !!(node.submenu && node.submenu.length);
-
-      // The grouped tree's group titles, and the recent views at the end of General, as in GO.
-      if (depth === 0 && node.etskinSection && node.etskinSection !== section) {
-        if (section === 'General') {
-          html.push(recentsSlot());
-        }
-        section = node.etskinSection;
-        html.push('<div class="etskin-nav-section-title">' + esc(navLabel(section)) + '</div>');
-      }
 
       html.push('<div class="etskin-nav-group">');
       html.push(
@@ -619,9 +351,6 @@
       }
       html.push('</div>');
     }
-    if (depth === 0 && section === 'General') {
-      html.push(recentsSlot());
-    }
     return html.join('');
   }
 
@@ -642,13 +371,9 @@
     for (i = 0; i < menuData.length; i++) {
       node = menuData[i];
       art = artworkFor(node);
-      // A gap between the groups, which have no titles in the rail.
-      if (i > 0 && node.etskinSection && node.etskinSection !== menuData[i - 1].etskinSection) {
-        html.push('<span class="etskin-nav-rail-gap"></span>');
-      }
       html.push(
         '<button type="button" class="etskin-nav-tile' +
-          (art ? '' : ' etskin-nav-icon-sec-' + (node.etskinGlyph || sectionGlyph(i))) +
+          (art ? '' : ' etskin-nav-icon-sec-' + sectionGlyph(i)) +
           '" data-p="' +
           i +
           '" title="' +
@@ -665,14 +390,74 @@
   }
 
   function recentEntries() {
-    if (!OB.RecentUtilities || !OB.RecentUtilities.getRecentValue) {
-      return [];
-    }
-    var recent = OB.RecentUtilities.getRecentValue(RECENT_LIST);
+    var manager = OB.Layout && OB.Layout.ViewManager && OB.Layout.ViewManager.recentManager;
+    var recent = manager && manager.getRecentValue && manager.getRecentValue(RECENT_LIST);
     return recent && recent.length ? recent : [];
   }
 
+  // Opens a recent view as the workspace did (ob-myopenbravo.js): an external page in the browser,
+  // a view by its id, anything else as a classic window.
+  function openRecentView(recent) {
+    if (recent.viewId && recent.openLinkInBrowser && recent.viewId === 'OBExternalPage') {
+      window.open(recent.contentsURL.indexOf('://') === -1 ? 'http://' + recent.contentsURL
+        : recent.contentsURL);
+    } else if (recent.viewId) {
+      if (recent.command === 'NEW') {
+        recent.command = 'DEFAULT';
+      }
+      OB.Layout.ViewManager.openView(recent.viewId, recent);
+    } else {
+      OB.Layout.ViewManager.openView('OBClassicWindow', recent);
+    }
+  }
+
+  // The records last opened in a form, the list the workspace's Recent Documents showed. Core keeps
+  // it in the view manager's recent manager; a missing manager just means no section.
+  function recentDocuments() {
+    var manager = OB.Layout && OB.Layout.ViewManager && OB.Layout.ViewManager.recentManager;
+    var list = manager && manager.getRecentValue && manager.getRecentValue(RECENT_DOCUMENTS);
+    return list && list.length ? list : [];
+  }
+
+  function renderRecentDocuments() {
+    var docs = recentDocuments();
+    var html = [];
+    var i, title;
+
+    for (i = 0; i < docs.length && i < 6; i++) {
+      title = docs[i] && docs[i].recentTitle;
+      if (!title) {
+        continue;
+      }
+      html.push(
+        '<button type="button" class="etskin-nav-chip" data-d="' +
+          i +
+          '" title="' +
+          esc((docs[i].tabTitle ? docs[i].tabTitle + ' - ' : '') + title) +
+          '">' +
+          esc(title) +
+          '</button>'
+      );
+    }
+    if (!html.length) {
+      return '';
+    }
+    return (
+      '<div class="etskin-nav-recents">' +
+      '<div class="etskin-nav-recents-title">' +
+      esc(label('OBKMO_RecentDocuments', 'Recent Documents')) +
+      '</div>' +
+      '<div class="etskin-nav-chips">' +
+      html.join('') +
+      '</div></div>'
+    );
+  }
+
   function renderRecents() {
+    return renderRecentViews() + renderRecentDocuments();
+  }
+
+  function renderRecentViews() {
     var recent = recentEntries();
     var html = [];
     var i, title;
@@ -757,10 +542,8 @@
       renderRail() +
       '</div>' +
       '<div class="etskin-nav-body">' +
-      // Grouped, the recents sit inside General and every group has its own title.
-      (grouped
-        ? ''
-        : recentsSlot() + '<div class="etskin-nav-section-title">' + esc(menuLabel) + '</div>') +
+      // The recent views as chips over the tree, as the new UI lays them out.
+      recentsSlot() +
       '<div class="etskin-nav-tree">' +
       renderNodes(menuData, '', 0) +
       '</div>' +
@@ -953,9 +736,19 @@
    * of the API that moves it covers every path through one observer, including ones core adds
    * later.
    */
-  function watchTabBar() {
+  function watchTabBar(tries) {
     var bar = document.querySelector('.OBTabBarMain');
-    if (!bar || typeof MutationObserver === 'undefined') {
+    if (typeof MutationObserver === 'undefined') {
+      return;
+    }
+    // Installed from OB.Layout.initialize, before Core draws the layout: the bar is not in the page
+    // yet, so it is looked for again once it is (ETP-6931, NAV-1).
+    if (!bar) {
+      if ((tries || 0) < 50) {
+        setTimeout(function () {
+          watchTabBar((tries || 0) + 1);
+        }, 100);
+      }
       return;
     }
     var scheduleSync = function () {
@@ -1000,14 +793,14 @@
     var windowId = pane && pane.windowId ? String(pane.windowId) : null;
     var title = (pane && pane.tabTitle) || (tab && (tab.title || tab.tabTitle));
     var rows = root.querySelectorAll('.etskin-nav-row');
-    var i, labelEl;
-    currentPath = null;
-    if (windowId && menuData) {
+    var i, labelEl, kept;
+    // The entry the user clicked wins over the first one of the same window elsewhere in the menu
+    // (ETP-6931, NAV-4).
+    kept = currentPath && windowId && nodeAt(currentPath) &&
+      String(nodeAt(currentPath).windowId) === windowId ? currentPath : null;
+    currentPath = kept;
+    if (!currentPath && windowId && menuData) {
       currentPath = pathOfWindow(menuData, '', windowId);
-    }
-    if (!currentPath && grouped && menuData[0] && menuData[0].etskinHome &&
-        OB.MainView.TabSet.tabs && tab === OB.MainView.TabSet.tabs[0]) {
-      currentPath = '0';
     }
     for (i = 0; !currentPath && title && i < rows.length; i++) {
       labelEl = rows[i].querySelector('.etskin-nav-label');
@@ -1055,16 +848,18 @@
     if (!node) {
       return;
     }
+    var tabSet = OB.MainView && OB.MainView.TabSet;
+    var before = tabSet && tabSet.getSelectedTab ? tabSet.getSelectedTab() : null;
     markCurrent(row);
-    // Home is the workspace, which core keeps as the first tab and never lets close.
-    if (node.etskinHome) {
-      if (OB.MainView && OB.MainView.TabSet) {
-        OB.MainView.TabSet.selectTab(0);
-      }
-      return;
-    }
     delegateClick(node);
     refreshRecents();
+    // A popup process or a link opened in the browser opens no tab: the mark goes back to the
+    // window on screen (ETP-6931, NAV-3).
+    setTimeout(function () {
+      if (tabSet && tabSet.getSelectedTab && tabSet.getSelectedTab() === before) {
+        syncCurrent();
+      }
+    }, 500);
   }
 
   // ---------------------------------------------------------------- search
@@ -1117,7 +912,13 @@
 
   // -------------------------------------------------------------- collapse
 
+  // The panel itself says whether it is collapsed; storage only carries it to the next session.
+  // With storage blocked the toggle could only collapse (ETP-6931, NAV-5).
   function collapsed() {
+    var root = panel();
+    if (root) {
+      return root.className.indexOf('etskin-nav-collapsed') !== -1;
+    }
     try {
       return window.localStorage.getItem(COLLAPSE_KEY) === '1';
     } catch (e) {
@@ -1140,19 +941,85 @@
    * of the pair move here or neither does. The first paint needs nothing from this function -
    * renderPanel already wrote the class - so returning early costs nothing and cannot desynchronise.
    */
-  function applyCollapsed(isCollapsed, focusSearch) {
+  function applyCollapsed(isCollapsed, focusSearch, animate) {
     var root = panel();
+    var width = isCollapsed ? RAIL_WIDTH : NAV_WIDTH;
     if (!sidebar || !root) {
       return;
     }
-    sidebar.setWidth(isCollapsed ? RAIL_WIDTH : NAV_WIDTH);
+    if (!sideColumn) {
+      sidebar.setWidth(width);
+      setClass(root, 'etskin-nav-collapsed', isCollapsed);
+      applyCurrent(currentPath);
+      focusFilter(root, isCollapsed, focusSearch);
+      return;
+    }
+
+    /*
+     * With the brand head the panel's width changes in one step - one layout of the window, which is
+     * all SmartClient can afford: animating the width laid the whole window out again on every frame
+     * and the movement came in three jerks. The movement is then played on the content column alone
+     * with a CSS transform: it starts where it was and slides to its new place, so closing slides the
+     * content over the space the panel gave up and opening slides it off the panel, uncovering it. The
+     * head keeps only its toggle while closed.
+     */
+    brandSlot.setStyleName(isCollapsed ? 'etskinNavBrand etskinNavBrandCollapsed' : 'etskinNavBrand');
+    showBrandLogos(!isCollapsed);
+    var before = sideColumn.getVisibleWidth();
+    sideColumn.setWidth(width);
     setClass(root, 'etskin-nav-collapsed', isCollapsed);
     applyCurrent(currentPath);
+    // The top bar starts beside the panel, so it is refitted to the room it now has.
+    if (OB.ETSkin.topBar && OB.ETSkin.topBar.fit) {
+      OB.ETSkin.topBar.fit();
+    }
+    if (animate) {
+      slide(before - width);
+    }
+    focusFilter(root, isCollapsed, focusSearch);
+  }
+
+  function slide(offset) {
+    var handle = contentColumn && contentColumn.getHandle ? contentColumn.getHandle() : null;
+    if (!handle || !offset || !handle.style || typeof handle.getBoundingClientRect !== 'function') {
+      return;
+    }
+    handle.style.transition = 'none';
+    handle.style.transform = 'translateX(' + offset + 'px)';
+    // Read a layout value so the start position is applied before the transition is set.
+    handle.getBoundingClientRect();
+    handle.style.transition = 'transform ' + SLIDE_MS + 'ms ease';
+    handle.style.transform = '';
+    setTimeout(function () {
+      handle.style.transition = '';
+    }, SLIDE_MS + 50);
+  }
+
+  function focusFilter(root, isCollapsed, focusSearch) {
+    var input;
     if (!isCollapsed && focusSearch) {
-      var input = root.querySelector('.etskin-nav-search-input');
+      input = root.querySelector('.etskin-nav-search-input');
       if (input) {
         input.focus();
       }
+    }
+  }
+
+  // The logos core hands the head (etendo-skin-topbar.js) are every member but the toggle.
+  function showBrandLogos(show) {
+    var members = brandSlot ? brandSlot.getMembers() || [] : [];
+    var i;
+    for (i = 0; i < members.length; i++) {
+      if (members[i] !== headToggle) {
+        if (show) {
+          members[i].show();
+        } else {
+          members[i].hide();
+        }
+      }
+    }
+    if (headToggle) {
+      headToggle.setWidth(show ? HEAD_TOGGLE_WIDTH : RAIL_WIDTH);
     }
   }
 
@@ -1160,22 +1027,24 @@
 
   function onClick(event) {
     var target = event.target || event.srcElement;
-    if (!closestWithClass(target, 'etskin-nav')) {
-      return;
-    }
 
+    // The toggle sits in the brand head, outside the panel, or in the panel's own head without it.
     var toggle = closestWithClass(target, 'etskin-nav-toggle');
     if (toggle) {
       var next = !collapsed();
       rememberCollapsed(next);
-      applyCollapsed(next, false);
+      applyCollapsed(next, false, true);
+      return;
+    }
+
+    if (!closestWithClass(target, 'etskin-nav')) {
       return;
     }
 
     var search = closestWithClass(target, 'etskin-nav-search');
     if (search && collapsed()) {
       rememberCollapsed(false);
-      applyCollapsed(false, true);
+      applyCollapsed(false, true, true);
       return;
     }
 
@@ -1187,7 +1056,7 @@
     var tile = closestWithClass(target, 'etskin-nav-tile');
     if (tile) {
       rememberCollapsed(false);
-      applyCollapsed(false, false);
+      applyCollapsed(false, false, true);
       var section = panel().querySelector(
         '.etskin-nav-row[data-p="' + tile.getAttribute('data-p') + '"]'
       );
@@ -1202,12 +1071,22 @@
     }
 
     var chip = closestWithClass(target, 'etskin-nav-chip');
-    if (chip) {
+    if (chip && chip.getAttribute('data-r') !== null) {
       var recent = recentEntries()[Number(chip.getAttribute('data-r'))];
       if (recent) {
         markCurrent(null);
-        delegateClick({ recentObject: recent, title: recent.tabTitle });
+        openRecentView(recent);
         refreshRecents();
+      }
+      return;
+    }
+
+    if (chip && chip.getAttribute('data-d') !== null) {
+      var doc = recentDocuments()[Number(chip.getAttribute('data-d'))];
+      if (doc) {
+        doc.id = doc.targetTabId;
+        doc.command = 'DEFAULT';
+        OB.Layout.ViewManager.openView(doc.viewId, doc, null, true);
       }
       return;
     }
@@ -1254,7 +1133,16 @@
     for (i = 0; i < members.length; i++) {
       inner = members[i].getMembers && members[i].getMembers()[0];
       if (inner && inner.getClassName() === 'OBApplicationMenuButton') {
-        members[i].hide();
+        // Collapsed rather than hidden: the menu still opens from it (showMenu), and the Selenium
+        // suite waits for the button to be drawn and visible before it opens the menu to launch a
+        // window. 1px, not 0: a layout does not draw a member 0px wide.
+        // The top bar sizes its members again after this (wide pills) and hides the ones too narrow
+        // to use (etendo-skin-topbar.js), so width and visibility are pinned.
+        members[i].setOverflow('hidden');
+        members[i].setOpacity(0);
+        members[i].setWidth(1);
+        members[i].setWidth = function () {};
+        members[i].hide = function () {};
         return;
       }
     }
@@ -1266,15 +1154,8 @@
       return;
     }
 
-    // GO's groups when the folder ids came with the menu and match it, the stock tree otherwise.
-    var regrouped = null;
-    try {
-      regrouped = groupMenu(OB.Application.menu, OB.ETSkinMenuFolders);
-    } catch (e) {
-      regrouped = null;
-    }
-    grouped = !!regrouped;
-    menuData = regrouped || OB.Application.menu;
+    // The session's own menu tree, as the new UI shows it: no regrouping, no folder left out.
+    menuData = OB.Application.menu;
     menuDelegate = isc.OBApplicationMenuTree.create({ autoDraw: false });
 
     // One read, used for both halves of the initial state. See panelClassName.
@@ -1293,21 +1174,62 @@
       contents: renderPanel(startCollapsed)
     });
 
-    var row = isc.HLayout.create({ width: '100%', height: '100%' });
-    OB.MainView.removeMember(tabSet);
-    OB.MainView.addMember(row);
-    row.addMember(sidebar);
-    row.addMember(tabSet);
-
     /*
-     * The tab set was sized for a VLayout, where its width was the breadth axis and '100%' meant
-     * "as wide as the parent". In an HLayout width is the length axis, so '100%' would make it as
-     * wide as the whole row and push it off the right edge by exactly the width of the panel.
-     * SmartClient's star means "whatever is left", which is the intent, and height '100%' is now
-     * the breadth axis and does stretch.
+     * The panel runs the full height of the window, as the new UI's does: the brand heads it and the
+     * top bar starts beside it, not above it. The page is a VLayout of [top bar, main view]; it
+     * becomes [row of [panel column, column of [top bar, main view]]]. The canvases are moved, not
+     * rebuilt, so every reference core and the other scripts hold stays good. Where the page is not
+     * shaped that way the panel goes beside the tab set under the bar, as before.
      */
-    tabSet.setWidth('*');
-    tabSet.setHeight('100%');
+    var top = OB.TopLayout;
+    var page = top && top.getParentCanvas ? top.getParentCanvas() : null;
+    var width = startCollapsed ? RAIL_WIDTH : NAV_WIDTH;
+    if (page && page.getMemberNumber && page.getMemberNumber(top) !== -1 &&
+        page.getMemberNumber(OB.MainView) !== -1) {
+      // The toggle ends the head, as in the new UI; the panel's own head then has none.
+      headToggle = isc.Canvas.create({
+        width: startCollapsed ? RAIL_WIDTH : HEAD_TOGGLE_WIDTH,
+        height: '100%',
+        overflow: 'hidden',
+        canFocus: false,
+        contents: '<div class="etskin-nav-headtoggle"><button type="button" class="etskin-nav-toggle" aria-label="' +
+          esc(label('UINAVBA_APPLICATION_MENU', 'Application')) + '"></button></div>'
+      });
+      brandSlot = isc.HLayout.create({
+        width: '100%',
+        height: BRAND_HEIGHT,
+        overflow: 'hidden',
+        defaultLayoutAlign: 'center',
+        styleName: startCollapsed ? 'etskinNavBrand etskinNavBrandCollapsed' : 'etskinNavBrand',
+        members: [headToggle]
+      });
+      sidebar.setWidth('100%');
+      sidebar.setHeight('*');
+      sidebar.setStyleName('etskinNavCanvas etskinNavHeaded');
+      sideColumn = isc.VLayout.create({ width: width, height: '100%', overflow: 'hidden', members: [brandSlot, sidebar] });
+      var at = page.getMemberNumber(top);
+      page.removeMembers([top, OB.MainView]);
+      var column = isc.VLayout.create({ width: '*', height: '100%', members: [top, OB.MainView] });
+      contentColumn = column;
+      page.addMember(isc.HLayout.create({ width: '100%', height: '100%', styleName: 'etskinNavRow', members: [sideColumn, column] }), at);
+      OB.MainView.setHeight('*');
+    } else {
+      var row = isc.HLayout.create({ width: '100%', height: '100%' });
+      OB.MainView.removeMember(tabSet);
+      OB.MainView.addMember(row);
+      row.addMember(sidebar);
+      row.addMember(tabSet);
+
+      /*
+       * The tab set was sized for a VLayout, where its width was the breadth axis and '100%' meant
+       * "as wide as the parent". In an HLayout width is the length axis, so '100%' would make it as
+       * wide as the whole row and push it off the right edge by exactly the width of the panel.
+       * SmartClient's star means "whatever is left", which is the intent, and height '100%' is now
+       * the breadth axis and does stretch.
+       */
+      tabSet.setWidth('*');
+      tabSet.setHeight('100%');
+    }
 
     // Capture, because SmartClient stops a good deal of what happens inside its own canvases.
     document.addEventListener('click', onClick, true);
@@ -1327,13 +1249,235 @@
     };
     watchTabBar();
 
+    // Opening a record adds it to the recent documents; core announces it through the store.
+    if (OB.PropertyStore && OB.PropertyStore.addListener) {
+      OB.PropertyStore.addListener(function (name) {
+        if (name === RECENT_DOCUMENTS || name === RECENT_LIST) {
+          refreshRecents();
+        }
+      });
+    }
+
     hideApplicationMenuButton();
     applyCollapsed(collapsed(), false);
 
     OB.ETSkin.nav = {
       canvas: sidebar,
+      brandSlot: brandSlot,
+      collapsed: collapsed,
       refreshRecents: refreshRecents,
       syncCurrent: syncCurrent
+    };
+  }
+
+  /*
+   * The workspace as the new UI's Home. Its left column listed Recent Views and Recent Documents,
+   * which the panel now shows, so those two and the Manage Workspace heading are hidden, and what
+   * is left - Core's own Refresh, Add Widget and Admin Others labels, with the dialogs Core opens
+   * under them - becomes a row of actions above the widgets: the workspace stacks its two members
+   * instead of setting them side by side, and the column lays its members out in a row, at the
+   * trailing end as the new UI's Add widget button. Every label keeps Core's action. Core shows the
+   * two lists again when it leaves admin mode, so their show is made a no-op.
+   */
+  function noop() {}
+
+  /*
+   * Add Widget and Admin Others open their dialog as the second member of the label's cell, and
+   * Core opens or closes it by counting those members. In the row of actions that member grew the
+   * row and pushed the widgets down. The cell keeps a 1px placeholder as its second member, so Core's
+   * count works as before, and the dialog is drawn over the widgets, under the row of actions, as a
+   * popover. Destroying either one destroys the other.
+   *
+   * The popover is a child of the workspace, not of the page, so it hides with the workspace's tab
+   * instead of staying over the next window (ETP-6556). Only one is open at a time: opening Add
+   * Widget closes Admin Others and the other way round, through Core's own destroy, which resets
+   * the label.
+   */
+  // Under its label, right edges aligned: anything else in the row (the admin mode box) sits to
+  // the label's right, so the popover is beside it, never over it.
+  function placeDialogs(myob) {
+    var dialogs = myob.etskinDialogs || [];
+    var base = myob.getPageRect();
+    var i, rect;
+    for (i = 0; i < dialogs.length; i++) {
+      rect = dialogs[i].etskinLabel.getPageRect();
+      dialogs[i].moveTo(Math.max(8, rect[0] + rect[2] - DIALOG_WIDTH - base[0]), rect[1] + rect[3] - base[1] + 6);
+    }
+  }
+
+  // The row moves its labels whenever Core shows or hides one (admin mode in and out); the open
+  // popover follows its label, once the row has laid itself out.
+  function followRow(column, myob) {
+    if (column.etskinFollows) {
+      return;
+    }
+    column.etskinFollows = true;
+    myob.observe(column, 'layoutChildren', function () {
+      isc.Timer.setTimeout(function () {
+        if (!myob.destroyed) {
+          placeDialogs(myob);
+        }
+      }, 0);
+    });
+  }
+
+  function floatDialogs(cell, myob) {
+    var original = cell && cell.addMember;
+    if (!original || cell.etskinFloats) {
+      return;
+    }
+    cell.etskinFloats = true;
+    cell.addMember = function (member) {
+      var label, placeholder, dialogDestroy;
+      if (!isc.OBMyOBDialog || !isc.isA.OBMyOBDialog || !isc.isA.OBMyOBDialog(member)) {
+        return original.apply(this, arguments);
+      }
+      placeholder = isc.Canvas.create({ width: 1, height: 1, overflow: 'hidden', etskinDialog: member });
+      placeholder.destroy = function () {
+        var dialog = this.etskinDialog;
+        this.etskinDialog = null;
+        if (dialog && !dialog.destroyed) {
+          dialog.destroy();
+        }
+        return isc.Canvas.getPrototype().destroy.apply(this, arguments);
+      };
+      dialogDestroy = member.destroy;
+      member.destroy = function () {
+        var holder = placeholder;
+        myob.etskinDialogs.remove(this);
+        placeholder = null;
+        if (holder && holder.etskinDialog && !holder.destroyed) {
+          holder.etskinDialog = null;
+          holder.destroy();
+        }
+        return dialogDestroy.apply(this, arguments);
+      };
+      myob.etskinDialogs = myob.etskinDialogs || [];
+      while (myob.etskinDialogs.length) {
+        myob.etskinDialogs[0].destroy();
+      }
+      original.call(this, placeholder);
+      label = this.getMember(0);
+      member.etskinLabel = label;
+      member.setWidth(DIALOG_WIDTH);
+      member.setStyleName('OBMyOBDialog etskin-home-dialog');
+      myob.addChild(member);
+      myob.etskinDialogs.add(member);
+      placeDialogs(myob);
+      member.bringToFront();
+      return member;
+    };
+  }
+
+  /*
+   * Admin mode (Admin Others, then OK): Core opens Add Widget and appends its Publish / Cancel box to
+   * the row of actions. The box takes the popovers' card and pills, Cancel outlined, and the open
+   * popover moves below the row the box has made taller, instead of covering it (ETP-6556).
+   */
+  function dressPublishDialog(column, myob) {
+    var original = column.addMember;
+    if (!original || column.etskinPublish) {
+      return;
+    }
+    column.etskinPublish = true;
+    column.addMember = function (member) {
+      var result = original.apply(this, arguments);
+      var buttons;
+      if (isc.OBMyOBPublishChangesDialog && isc.isA.OBMyOBPublishChangesDialog(member)) {
+        member.setStyleName('OBMyOBDialog etskin-home-dialog');
+        buttons = member.buttonsLayout ? member.buttonsLayout.getMembers() : [];
+        if (buttons.length && buttons[buttons.length - 1].setBaseStyle) {
+          buttons[buttons.length - 1].setBaseStyle('OBFormButtonSecondary');
+        }
+        // The text is measured before the skin's font applies and came out shorter than it is, so
+        // the buttons covered its last line: it is measured again and the card grows to fit.
+        isc.Timer.setTimeout(function () {
+          if (member.destroyed) {
+            return;
+          }
+          if (member.form && member.form.adjustForContent) {
+            member.form.adjustForContent(true);
+          }
+          // The new height shows on the next pass; the card then takes it and the popover moves.
+          isc.Timer.setTimeout(function () {
+            if (!member.destroyed) {
+              member.setHeight(member.getVisibleHeight());
+              placeDialogs(myob);
+            }
+          }, 0);
+        }, 0);
+      }
+      return result;
+    };
+  }
+
+  function arrangeWorkspace(myob) {
+    var column = myob.leftColumnLayout;
+    var members, i;
+    if (!column) {
+      return;
+    }
+    members = column.getMembers();
+    for (i = 0; i < members.length; i++) {
+      if (
+        members[i] !== column.refreshLayout &&
+        members[i] !== column.addWidgetLayout &&
+        members[i] !== column.adminOtherMyOBLayout
+      ) {
+        members[i].hide();
+        members[i].show = noop;
+      }
+    }
+    column.setStyleName('OBMyOBLeftColumn etskin-home-actions');
+    column.vertical = false;
+    column.align = 'right';
+    column.membersMargin = 8;
+    column.leaveScrollbarGap = false;
+    column.setWidth('100%');
+    column.setHeight(1);
+    column.setOverflow('visible');
+    dressPublishDialog(column, myob);
+    followRow(column, myob);
+    members = [column.refreshLayout, column.addWidgetLayout, column.adminOtherMyOBLayout];
+    for (i = 0; i < members.length; i++) {
+      floatDialogs(members[i], myob);
+      if (members[i] && members[i].getMember(0)) {
+        members[i].setWidth(1);
+        members[i].setOverflow('visible');
+        // An open dialog widens the cell; the label stays at its trailing end, over the dialog's.
+        members[i].defaultLayoutAlign = 'right';
+        members[i].getMember(0).setWidth(1);
+        members[i].getMember(0).setWrap(false);
+      }
+    }
+    myob.vertical = true;
+    // Core sized the portal for a row ('*' wide, full height); in a stack the two swap.
+    if (myob.portalLayout) {
+      myob.portalLayout.setWidth('100%');
+      myob.portalLayout.setHeight('*');
+    }
+  }
+
+  function wrapWorkspace() {
+    var proto = isc.OBMyOpenbravo && isc.OBMyOpenbravo.getPrototype();
+    var original = proto && proto.createPortalLayout;
+    if (!original) {
+      return;
+    }
+    // Core's dialogs are as wide as the column they open in; over the page they take their own width.
+    if (isc.OBMyOBDialog) {
+      // No image edges: their table showed square at the card's rounded corners (ETP-6556).
+      isc.OBMyOBDialog.addProperties({ width: DIALOG_WIDTH, showEdges: false });
+    }
+    // Wrapped after the portal is built, so both members exist; the column is built just before.
+    proto.createPortalLayout = function () {
+      var result = original.apply(this, arguments);
+      try {
+        arrangeWorkspace(this);
+      } catch (e) {
+        // The stock column is still there: nothing lost but the look.
+      }
+      return result;
     };
   }
 
@@ -1341,6 +1485,7 @@
 
   try {
     if (wanted() && OB.Layout && OB.Layout.initialize) {
+      wrapWorkspace();
       var originalInitialize = OB.Layout.initialize;
       OB.Layout.initialize = function () {
         var result = originalInitialize.apply(this, arguments);
