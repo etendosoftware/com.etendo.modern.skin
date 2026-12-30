@@ -9,8 +9,6 @@
 
 package com.etendo.modern.skin;
 
-import javax.enterprise.context.ApplicationScoped;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openbravo.dal.core.OBContext;
@@ -58,8 +56,11 @@ import org.openbravo.model.ad.system.Client;
  * <p>
  * To withdraw it: delete this class. The page returns to stock and nothing else in the module refers
  * to it.
+ * <p>
+ * No CDI scope annotation, for the same reason as {@link SkinComponentProvider}: the package moves
+ * from {@code javax} to {@code jakarta} in Etendo 27. The login servlet gets a new instance for each
+ * request, so the markup is kept in a static field.
  */
-@ApplicationScoped
 public class LoginSignInProvider implements SignInProvider {
 
   private static final Logger log = LogManager.getLogger();
@@ -79,7 +80,7 @@ public class LoginSignInProvider implements SignInProvider {
   /** This module, for its version. */
   private static final String MODULE_ID = "82257866FAE7421381C9A5FC45C2D76D";
 
-  private volatile String html;
+  private static volatile String html;
 
   /**
    * The same markup for every request, built once, unless the skin is off for the whole system. It

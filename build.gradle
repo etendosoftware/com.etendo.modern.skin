@@ -1,0 +1,60 @@
+/**
+*   This file was generated automatically by the 'createModuleBuild' task.
+*   Created at: 2026-12-30T12:57:20.358987Z.
+*
+*   WARNING: Do not put your credentials directly in this file.
+*
+*/
+
+group          = "com.etendo"
+version        = "1.1.0"
+description    = "Visual shell for the Etendo 3.0 UI: theme runtime and tokens, navigation, top bar, toolbar, forms, grids and the login page"
+ext.artifact   = "modern.skin"
+ext.repository = "https://maven.pkg.github.com/etendosoftware/com.etendo.modern.skin"
+
+configurations {
+    moduleDependencyContainer
+}
+
+publishing {
+    publications {
+        "com.etendo.modern.skin"(MavenPublication) {
+            from components.java
+            groupId    = group
+            artifactId = artifact
+            version    = version
+        }
+    }
+    repositories {
+        maven {
+            url = "https://maven.pkg.github.com/etendosoftware/com.etendo.modern.skin"
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = "https://maven.pkg.github.com/etendosoftware/com.etendo.modern.skin"
+    }
+    maven {
+        url = "https://repo.futit.cloud/repository/maven-releases"
+    }
+    maven {
+        url = "https://repo.futit.cloud/repository/maven-public-releases"
+    }
+    maven {
+        url = "https://repo.futit.cloud/repository/maven-public-jars"
+    }
+}
+
+/**
+* Declare Java dependencies using 'implementation'
+* Ex: implementation "com.sun.mail:javax.mail:1.6.2"
+*/
+dependencies {
+    // Checked on Core 25.4.37, 26.3.2 and 27.1.0 (ETP-5924). The publication pipeline moves the upper
+    // bound on each quarter release.
+    implementation('com.etendoerp.platform:etendo-core:[25.4.0,27.2.0)')
+
+}
